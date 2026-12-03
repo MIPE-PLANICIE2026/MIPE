@@ -41,9 +41,9 @@ class LoginController extends GetxController {
       !esVisitante || loggedInUser.value?['puede_insertar'] == true;
 
   // Ajusta tu URL y apiKey
-  final String supabaseUrl = 'https://dakdyrgfwimwytotkzca.supabase.co';
+  final String supabaseUrl ='https://jnqncjztigaxwirqhqcc.supabase.co';
   final String apiKey =
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRha2R5cmdmd2ltd3l0b3RremNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxNDkxMzUsImV4cCI6MjA5MTcyNTEzNX0.C9p5hPtQ95ZVRS0yzwfKs1O_kKyR4ayxvQlxcXoq1oE';
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpucW5janp0aWdheHdpcnFocWNjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyMTg1MjgsImV4cCI6MjExMDc5NDUyOH0.30VTZXiejMbnrgsoYtGkKGEx1WzwYrRv_ybhOz-hfWE';
 
   @override
   void onInit() {

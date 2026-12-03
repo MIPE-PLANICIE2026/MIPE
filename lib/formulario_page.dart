@@ -1780,25 +1780,35 @@ class _FormularioPageState extends State<FormularioPage> {
         ),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: const TextStyle(fontSize: 12),
-          filled: esModoLectura,
+          labelStyle: TextStyle(color: Colors.blueGrey[600]),
+          // Fondo blanco y borde visible, igual que los desplegables, para
+          // que se note cuando el campo está vacío.
+          filled: true,
           fillColor: esModoLectura ? Colors.blueGrey[50] : Colors.white,
           prefixIcon: Icon(
             icon,
-            size: 18,
+            size: 20,
             color: esModoLectura ? Colors.blueGrey : brandBlue,
           ),
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
+            horizontal: 14,
             vertical: 12,
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: Colors.grey[300]!),
+            borderSide: BorderSide(color: Colors.blueGrey[200]!),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: Colors.grey[200]!),
+            borderSide: BorderSide(color: Colors.blueGrey[200]!),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(color: brandBlue, width: 1.5),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: Colors.redAccent),
           ),
         ),
         validator:
@@ -1827,8 +1837,10 @@ class _FormularioPageState extends State<FormularioPage> {
         ),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: const TextStyle(fontSize: 13),
-          filled: isReadOnly,
+          labelStyle: TextStyle(color: Colors.blueGrey[600]),
+          // Fondo blanco y borde visible, igual que los desplegables, para
+          // que se note cuando el campo está vacío.
+          filled: true,
           fillColor: isReadOnly ? Colors.blueGrey[50] : Colors.white,
           prefixIcon: Icon(
             icon,
@@ -1836,16 +1848,24 @@ class _FormularioPageState extends State<FormularioPage> {
             color: isReadOnly ? Colors.blueGrey : brandBlue,
           ),
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: 15,
-            vertical: 15,
+            horizontal: 14,
+            vertical: 12,
           ),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey[300]!),
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(color: Colors.blueGrey[200]!),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey[200]!),
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(color: Colors.blueGrey[200]!),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(color: brandBlue, width: 1.5),
+          ),
+          errorBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: Colors.redAccent),
           ),
         ),
         validator:

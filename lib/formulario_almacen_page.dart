@@ -1760,12 +1760,32 @@ class _AseguramientoPageState extends State<AseguramientoPage> {
           style: const TextStyle(fontSize: 14),
           decoration: InputDecoration(
             labelText: label,
-            prefixIcon: Icon(icon, color: brandBlue, size: 20),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+            labelStyle: TextStyle(color: Colors.blueGrey[600]),
+            prefixIcon: Icon(
+              icon,
+              color: widget.esLectura ? Colors.blueGrey : brandBlue,
+              size: 20,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: Colors.blueGrey[200]!),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: Colors.blueGrey[200]!),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: brandBlue, width: 1.5),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: Colors.redAccent),
+            ),
             filled: true,
-            fillColor: widget.esLectura ? Colors.grey[200] : Colors.grey[50],
+            fillColor: widget.esLectura ? Colors.blueGrey[50] : Colors.white,
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
+              horizontal: 14,
               vertical: 12,
             ),
           ),
@@ -1802,12 +1822,32 @@ class _AseguramientoPageState extends State<AseguramientoPage> {
           style: const TextStyle(fontSize: 14),
           decoration: InputDecoration(
             labelText: label,
-            prefixIcon: Icon(icon, color: brandBlue, size: 20),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+            labelStyle: TextStyle(color: Colors.blueGrey[600]),
+            prefixIcon: Icon(
+              icon,
+              color: widget.esLectura ? Colors.blueGrey : brandBlue,
+              size: 20,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: Colors.blueGrey[200]!),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: Colors.blueGrey[200]!),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: brandBlue, width: 1.5),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: Colors.redAccent),
+            ),
             filled: true,
-            fillColor: widget.esLectura ? Colors.grey[200] : Colors.grey[50],
+            fillColor: widget.esLectura ? Colors.blueGrey[50] : Colors.white,
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
+              horizontal: 14,
               vertical: 12,
             ),
           ),

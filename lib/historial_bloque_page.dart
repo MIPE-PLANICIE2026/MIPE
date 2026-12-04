@@ -109,44 +109,115 @@ class _HistorialBloquePageState extends State<HistorialBloquePage> {
   // Helpers para producto JSON
   // -------------------------
 
-  List<Map<String, dynamic>> _parseProductoFieldToList(dynamic productoField) {
+  List<String> _splitListaTexto(dynamic valor) {
+    if (valor == null) return [];
+    if (valor is List) {
+      return valor
+          .map((e) => e.toString().trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+    }
+    return valor
+        .toString()
+        .split(',')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+  }
+
+  List<Map<String, dynamic>> _parseProductoFieldToList(dynamic source) {
     try {
+      final dynamic productoField = source is Map ? source['producto'] : source;
       if (productoField == null) return [];
-      if (productoField is String) {
-        final decoded = jsonDecode(productoField);
-        if (decoded is List) {
-          return List<Map<String, dynamic>>.from(
-            decoded.map((e) => Map<String, dynamic>.from(e)),
-          );
-        }
-        return [];
-      } else if (productoField is List) {
-        return List<Map<String, dynamic>>.from(
-          productoField.map((e) => Map<String, dynamic>.from(e)),
-        );
-      } else {
-        return [];
+
+      if (productoField is List) {
+        return productoField
+            .map(
+              (e) =>
+                  e is Map
+                      ? Map<String, dynamic>.from(e)
+                      : <String, dynamic>{'producto': e.toString().trim()},
+            )
+            .where((m) => (m['producto'] ?? '').toString().isNotEmpty)
+            .toList();
       }
+
+      if (productoField is String) {
+        final trimmed = productoField.trim();
+        if (trimmed.isEmpty) return [];
+
+        // Soporte para formato JSON antiguo: [{"producto": "...", "dosis": "..."}]
+        if (trimmed.startsWith('[')) {
+          try {
+            final decoded = jsonDecode(trimmed);
+            if (decoded is List) {
+              return decoded
+                  .map(
+                    (e) =>
+                        e is Map
+                            ? Map<String, dynamic>.from(e)
+                            : <String, dynamic>{
+                              'producto': e.toString().trim(),
+                            },
+                  )
+                  .where((m) => (m['producto'] ?? '').toString().isNotEmpty)
+                  .toList();
+            }
+          } catch (_) {}
+        }
+
+        // Formato actual guardado por FormularioPage: texto separado por comas
+        final nombres = _splitListaTexto(trimmed);
+        final dosisList =
+            source is Map ? _splitListaTexto(source['dosis']) : <String>[];
+        final catList =
+            source is Map ? _splitListaTexto(source['cat_toxic']) : <String>[];
+        final blancosList =
+            source is Map
+                ? _splitListaTexto(source['blanco_biologico'])
+                : <String>[];
+
+        return List.generate(nombres.length, (i) {
+          return <String, dynamic>{
+            'producto': nombres[i],
+            'dosis': i < dosisList.length ? dosisList[i] : '',
+            'cat_toxic': i < catList.length ? catList[i] : '',
+            'blanco_biologico': i < blancosList.length ? blancosList[i] : '',
+          };
+        });
+      }
+
+      return [];
     } catch (e) {
       return [];
     }
   }
 
-  String _productoResumen(dynamic productoField) {
-    final lista = _parseProductoFieldToList(productoField);
+  String _productoResumen(dynamic source) {
+    final lista = _parseProductoFieldToList(source);
     if (lista.isEmpty) return 'Sin producto';
     final p = lista[0];
-    final nombre = (p['producto'] ?? '').toString();
-    final dosis = (p['dosis'] ?? '').toString();
-    final cat = (p['cat_toxic'] ?? '').toString();
+    final nombre = (p['producto'] ?? '').toString().trim();
+    final dosis = (p['dosis'] ?? '').toString().trim();
+    final cat = (p['cat_toxic'] ?? '').toString().trim();
     final parts = <String>[];
     if (nombre.isNotEmpty) parts.add(nombre);
     if (dosis.isNotEmpty) parts.add(dosis);
     final main = parts.join(' — ');
-    if (cat.isNotEmpty && main.isNotEmpty) return '$main ($cat)';
-    if (main.isNotEmpty) return main;
-    if (cat.isNotEmpty) return cat;
-    return 'Sin producto';
+    String resumen;
+    if (cat.isNotEmpty && main.isNotEmpty) {
+      resumen = '$main ($cat)';
+    } else if (main.isNotEmpty) {
+      resumen = main;
+    } else if (cat.isNotEmpty) {
+      resumen = cat;
+    } else {
+      return 'Sin producto';
+    }
+    if (lista.length > 1) {
+      return '$resumen (+${lista.length - 1})';
+    }
+    return resumen;
   }
 
   // -------------------------
@@ -273,14 +344,16 @@ class _HistorialBloquePageState extends State<HistorialBloquePage> {
     }
     final busqueda = _searchController.text.toLowerCase();
     return registros.where((reg) {
-      final lista = _parseProductoFieldToList(reg['producto']);
+      final lista = _parseProductoFieldToList(reg);
       for (var p in lista) {
         final nombre = (p['producto'] ?? '').toString().toLowerCase();
         final dosis = (p['dosis'] ?? '').toString().toLowerCase();
         final cat = (p['cat_toxic'] ?? '').toString().toLowerCase();
+        final blanco = (p['blanco_biologico'] ?? '').toString().toLowerCase();
         if (nombre.contains(busqueda) ||
             dosis.contains(busqueda) ||
-            cat.contains(busqueda)) {
+            cat.contains(busqueda) ||
+            blanco.contains(busqueda)) {
           return true;
         }
       }
@@ -898,8 +971,8 @@ class _HistorialBloquePageState extends State<HistorialBloquePage> {
     String hora = DateFormat('hh:mm a').format(fecha);
     String fechaCorta = DateFormat("d 'de' MMMM, y", 'es').format(fecha);
 
-    final resumenProducto = _productoResumen(reg['producto']);
-    final listaProductos = _parseProductoFieldToList(reg['producto']);
+    final resumenProducto = _productoResumen(reg);
+    final listaProductos = _parseProductoFieldToList(reg);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -983,7 +1056,7 @@ class _HistorialBloquePageState extends State<HistorialBloquePage> {
                         fechaCorta,
                         style: TextStyle(color: Colors.grey[500], fontSize: 11),
                       ),
-                      if (listaProductos.isNotEmpty) ...[
+                      if (listaProductos.length > 1) ...[
                         const SizedBox(height: 6),
                         Text(
                           listaProductos

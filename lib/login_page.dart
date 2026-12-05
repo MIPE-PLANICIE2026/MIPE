@@ -17,6 +17,7 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _identificacionController =
       TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  bool _ocultarPassword = true;
 
   // Usamos find si ya está inyectado, o put si es la primera vez
   final LoginController loginController = Get.put(
@@ -407,12 +408,32 @@ class _LoginPageState extends State<LoginPage> {
       ),
       child: TextFormField(
         controller: controller,
-        obscureText: isPassword,
+        obscureText: isPassword && _ocultarPassword,
         style: const TextStyle(fontWeight: FontWeight.bold),
         decoration: InputDecoration(
           labelText: label,
           labelStyle: const TextStyle(color: Colors.grey, fontSize: 14),
           prefixIcon: Icon(icon, color: color),
+          suffixIcon:
+              isPassword
+                  ? IconButton(
+                    icon: Icon(
+                      _ocultarPassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      color: Colors.blueGrey,
+                    ),
+                    tooltip:
+                        _ocultarPassword
+                            ? 'Mostrar contraseña'
+                            : 'Ocultar contraseña',
+                    onPressed: () {
+                      setState(() {
+                        _ocultarPassword = !_ocultarPassword;
+                      });
+                    },
+                  )
+                  : null,
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 20,

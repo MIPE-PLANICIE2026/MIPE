@@ -10,8 +10,9 @@ class GestUsuController extends GetxController {
   Future<bool> registrarUsuario(
     String nombres,
     String identificacion,
-    String password,
-  ) async {
+    String password, {
+    String lectura = '',
+  }) async {
     try {
       final url = Uri.parse('${loginController.supabaseUrl}/rest/v1/persona');
 
@@ -27,7 +28,7 @@ class GestUsuController extends GetxController {
           'nombres': nombres,
           'identificacion': identificacion,
           'password': password,
-          'lectura': '', // 👈 IMPORTANTE: string vacío
+          'lectura': lectura,
           'admin': 'N', // 👈 IMPORTANTE: siempre string
         }),
       );

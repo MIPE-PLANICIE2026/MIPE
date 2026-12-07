@@ -149,7 +149,7 @@ values (
   'Karen Morales',
   'Planicie2026.*',
   'S',
-  'mapa,almacen,respaldo,administracion,exportar_excel,ver_aspersiones'
+  'mapa,almacen,ica,respaldo,administracion,exportar_excel,ver_aspersiones'
 )
 on conflict (identificacion) do update
 set
@@ -1347,6 +1347,8 @@ begin
   delete from public.aspersiones
   where true;
   delete from public.aseguramiento_plaguicidas
+  where true;
+  delete from public.monitoreo_trips_poscosecha
   where true;
 end;
 $$;

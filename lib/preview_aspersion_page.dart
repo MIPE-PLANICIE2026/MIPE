@@ -63,19 +63,42 @@ class PreviewAspersionPage extends StatelessWidget {
     if (value == null) return [];
     try {
       if (value is String) {
-        final decoded = jsonDecode(value);
-        if (decoded is List) {
-          return decoded
-              .map((item) => Map<String, dynamic>.from(item as Map))
-              .toList();
+        final trimmed = value.trim();
+        if (trimmed.isEmpty) return [];
+        if (trimmed.startsWith('[')) {
+          final decoded = jsonDecode(trimmed);
+          if (decoded is List) {
+            return decoded
+                .map(
+                  (item) =>
+                      item is Map
+                          ? Map<String, dynamic>.from(item)
+                          : <String, dynamic>{'producto': item.toString()},
+                )
+                .toList();
+          }
         }
+        return _lista(trimmed)
+            .map((nombre) => <String, dynamic>{'producto': nombre})
+            .toList();
       }
       if (value is List) {
         return value
-            .map((item) => Map<String, dynamic>.from(item as Map))
+            .map(
+              (item) =>
+                  item is Map
+                      ? Map<String, dynamic>.from(item)
+                      : <String, dynamic>{'producto': item.toString()},
+            )
             .toList();
       }
-    } catch (_) {}
+    } catch (_) {
+      if (value is String && value.trim().isNotEmpty) {
+        return _lista(value)
+            .map((nombre) => <String, dynamic>{'producto': nombre})
+            .toList();
+      }
+    }
     return [];
   }
 

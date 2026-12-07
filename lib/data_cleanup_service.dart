@@ -16,6 +16,7 @@ class DataCleanupService {
   static const tables = <CleanupTable>[
     CleanupTable('aspersiones', 'id=not.is.null'),
     CleanupTable('aseguramiento_plaguicidas', 'id=not.is.null'),
+    CleanupTable('monitoreo_trips_poscosecha', 'id=not.is.null'),
   ];
 
   static const int defaultQuotaBytes = 500 * 1024 * 1024;
@@ -128,7 +129,12 @@ class DataCleanupService {
     }
 
     for (final table in tables) {
-      if (!rawTables.containsKey(table.name) || rawTables[table.name] is! List) {
+      final isLegacyOptional = table.name == 'monitoreo_trips_poscosecha';
+      if (!rawTables.containsKey(table.name)) {
+        if (isLegacyOptional) continue;
+        throw Exception('Falta información de ${table.name} en el respaldo.');
+      }
+      if (rawTables[table.name] is! List) {
         throw Exception('Falta información de ${table.name} en el respaldo.');
       }
     }
@@ -136,13 +142,16 @@ class DataCleanupService {
     final preparedRows = <String, List<Map<String, dynamic>>>{};
     for (final table in tables) {
       final rows = <Map<String, dynamic>>[];
-      for (final row in rawTables[table.name] as List) {
-        if (row is! Map) {
-          throw Exception('El respaldo contiene un registro inválido.');
+      final rawList = rawTables[table.name];
+      if (rawList is List) {
+        for (final row in rawList) {
+          if (row is! Map) {
+            throw Exception('El respaldo contiene un registro inválido.');
+          }
+          final copy = Map<String, dynamic>.from(row);
+          copy.remove('id');
+          rows.add(copy);
         }
-        final copy = Map<String, dynamic>.from(row);
-        copy.remove('id');
-        rows.add(copy);
       }
       preparedRows[table.name] = rows;
     }
@@ -183,7 +192,9 @@ class DataCleanupService {
     final prefs = await SharedPreferences.getInstance();
     for (final key in prefs.getKeys().where((key) =>
         key.startsWith('cache_aspersiones_bloque_') ||
-        key == 'cache_aseguramiento_plaguicidas')) {
+        key == 'cache_aseguramiento_plaguicidas' ||
+        key.startsWith('cache_ica_monitoreo_') ||
+        key == 'ica_borradores_planilla_v1')) {
       await prefs.remove(key);
     }
   }

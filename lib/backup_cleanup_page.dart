@@ -82,7 +82,7 @@ class _BackupCleanupPageState extends State<BackupCleanupPage> {
 
     setState(() => _working = true);
     try {
-      setState(() => _status = 'Creando respaldo de las dos tablas...');
+      setState(() => _status = 'Creando respaldo de las tres tablas...');
       final backupPath = await DataCleanupService.createBackupAndSave(
         supabaseUrl: loginController.supabaseUrl,
         apiKey: loginController.apiKey,
@@ -118,7 +118,7 @@ class _BackupCleanupPageState extends State<BackupCleanupPage> {
         });
         Get.snackbar(
           'Proceso completado',
-          'Se limpiaron $count tablas autorizadas: aspersiones y aseguramiento_plaguicidas.',
+          'Se limpiaron $count tablas autorizadas: aspersiones,aseguramiento_plaguicidas,monitoreo_trips_poscosecha.',
         );
       }
     } catch (error) {
@@ -140,9 +140,10 @@ class _BackupCleanupPageState extends State<BackupCleanupPage> {
         title: const Text('Respaldo creado'),
         content: Text(
           'El respaldo está listo en:\n$backupPath\n\n'
-          'Solo se eliminarán los registros de estas dos tablas:\n'
+          'Solo se eliminarán los registros de estas tres tablas:\n'
           '• aspersiones\n'
-          '• aseguramiento_plaguicidas\n\n'
+          '• aseguramiento_plaguicidas\n'
+          '• monitoreo_trips_poscosecha\n\n'
           '¿Deseas continuar?',
         ),
         actions: [
@@ -288,8 +289,9 @@ class _BackupCleanupPageState extends State<BackupCleanupPage> {
         title: const Text('Restaurar respaldo'),
         content: Text(
           'Archivo: $fileName\n\n'
-          'Se reemplazarán los datos actuales de aspersiones y '
-          'aseguramiento_plaguicidas por los datos del respaldo.\n\n'
+          'Se reemplazarán los datos actuales de aspersiones, '
+          'aseguramiento_plaguicidas,' 
+          ' monitoreo_trips_poscosecha por los datos del respaldo.\n\n'
           '¿Deseas continuar?',
         ),
         actions: [
@@ -357,7 +359,7 @@ class _BackupCleanupPageState extends State<BackupCleanupPage> {
             onPressed: _working ? null : _backupAndDelete,
             icon: _working ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.backup_rounded),
             label: Text(
-              _working ? 'Procesando...' : 'Respaldar y limpiar 2 tablas',
+              _working ? 'Procesando...' : 'Respaldar y limpiar 3 tablas',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -379,7 +381,7 @@ class _BackupCleanupPageState extends State<BackupCleanupPage> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Carga un respaldo JSON para recuperar las dos tablas autorizadas.',
+            'Carga un respaldo JSON para recuperar las tres tablas autorizadas.',
             style: TextStyle(color: Colors.blueGrey.shade700, height: 1.3),
           ),
           const SizedBox(height: 10),

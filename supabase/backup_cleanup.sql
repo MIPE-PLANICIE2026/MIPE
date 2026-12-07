@@ -9,6 +9,8 @@ begin
   where true;
   delete from public.aseguramiento_plaguicidas
   where true;
+  delete from public.monitoreo_trips_poscosecha
+  where true;
 end;
 $$;
 

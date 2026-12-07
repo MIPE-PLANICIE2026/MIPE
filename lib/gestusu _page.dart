@@ -199,6 +199,7 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
     final todosLosModulos = [
       'mapa',
       'almacen',
+      'ica',
       'respaldo',
       'administracion',
       'exportar_excel',
@@ -226,6 +227,12 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
         'subtitle': 'Control de plaguicidas',
         'icon': Icons.storage_rounded,
         'color': const Color(0xFF38158A),
+      },
+      'ica': {
+        'label': 'REGISTROS ICA',
+        'subtitle': 'Monitoreo de trips en poscosecha',
+        'icon': Icons.assignment_turned_in_rounded,
+        'color': const Color(0xFF00897B),
       },
       'respaldo': {
         'label': 'RESPALDO Y LIMPIEZA',
@@ -338,8 +345,10 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
                     // LISTA DE MÓDULOS
                     Padding(
                       padding: const EdgeInsets.all(16),
-                      child: SizedBox(
-                        height: 340,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.of(ctx).size.height * 0.55,
+                        ),
                         child: SingleChildScrollView(
                           child: Column(
                             children:
@@ -473,6 +482,7 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
                                 backgroundColor: Colors.teal,
                               ),
                               onPressed: () async {
+                                final dialogNavigator = Navigator.of(ctx);
                                 // ✅ Leer lectura ACTUAL del objeto, no la variable capturada
                                 final lecturaViva =
                                     user['lectura']?.toString().trim() ?? '';
@@ -482,24 +492,12 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
                                         .split(',')
                                         .map((e) => e.trim())
                                         .where((e) => int.tryParse(e) != null)
-                                        .toList();
-                                final permisosEspeciales =
-                                    lecturaViva
-                                        .split(',')
-                                        .map((e) => e.trim().toLowerCase())
-                                        .where(
-                                          (e) => [
-                                            'exportar_excel',
-                                            'ver_aspersiones',
-                                          ].contains(e),
-                                        )
-                                        .toList();
+                                        .toSet();
 
-                                final nuevaLectura = [
+                                final nuevaLectura = <String>{
                                   ...modulosActivos,
-                                  ...permisosEspeciales,
                                   ...bloquesActuales,
-                                ].join(',');
+                                }.join(',');
 
                                 bool ok = await gestUsuCtrl.actualizarPermiso(
                                   user['identificacion'],
@@ -511,23 +509,32 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
                                   // Actualizar el mapa en memoria
                                   user['lectura'] =
                                       nuevaLectura.isEmpty ? 'N' : nuevaLectura;
-                                  setState(() {
-                                    final index = usuarios.indexWhere(
-                                      (u) =>
-                                          u['identificacion'].toString() ==
-                                          user['identificacion'].toString(),
-                                    );
-                                    if (index != -1) {
-                                      usuarios[index]['lectura'] =
-                                          user['lectura'];
-                                    }
-                                  });
+                                  if (mounted) {
+                                    setState(() {
+                                      final index = usuarios.indexWhere(
+                                        (u) =>
+                                            u['identificacion'].toString() ==
+                                            user['identificacion'].toString(),
+                                      );
+                                      if (index != -1) {
+                                        usuarios[index]['lectura'] =
+                                            user['lectura'];
+                                      }
+                                    });
+                                  }
 
-                                  Navigator.of(ctx).pop();
+                                  dialogNavigator.pop();
                                   Get.snackbar(
                                     'Éxito',
                                     'Módulos actualizados',
                                     backgroundColor: Colors.teal,
+                                    colorText: Colors.white,
+                                  );
+                                } else {
+                                  Get.snackbar(
+                                    'Error',
+                                    'No se pudieron actualizar los módulos',
+                                    backgroundColor: Colors.redAccent,
                                     colorText: Colors.white,
                                   );
                                 }
@@ -1047,14 +1054,17 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
 
     Set<int> bloques = _parsearBloques(lectura);
 
-    final partesLectura = lectura.split(',').map((e) => e.trim()).toList();
+    final partesLectura =
+        lectura.split(',').map((e) => e.trim().toLowerCase()).toList();
     final modulos =
         [
           'mapa',
           'almacen',
+          'ica',
           'respaldo',
           'administracion',
         ].where((m) => partesLectura.contains(m)).length;
+    final tieneIca = partesLectura.contains('ica');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 18),
@@ -1184,7 +1194,9 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
                       ),
                     )
                   else
-                    Row(
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
                       children: [
                         // CHIP BLOQUES
                         Container(
@@ -1219,8 +1231,6 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
                             ],
                           ),
                         ),
-
-                        const SizedBox(width: 6),
 
                         // CHIP MÓDULOS
                         Container(
@@ -1263,6 +1273,40 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
                             ],
                           ),
                         ),
+
+                        if (tieneIca)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF00897B).withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: const Color(0xFF00897B).withValues(alpha: 0.35),
+                              ),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.assignment_turned_in_rounded,
+                                  size: 12,
+                                  color: Color(0xFF00897B),
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'ICA',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF005B4F),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
                 ],
@@ -1615,6 +1659,15 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
     TextEditingController passCtrl = TextEditingController();
 
     bool ocultarPassword = true;
+    final Set<String> modulosIniciales = {};
+    const modulosDisponibles = <Map<String, String>>[
+      {'clave': 'mapa', 'label': 'Mapa'},
+      {'clave': 'almacen', 'label': 'Almacén'},
+      {'clave': 'ica', 'label': 'Registros ICA'},
+      {'clave': 'exportar_excel', 'label': 'Excel'},
+      {'clave': 'respaldo', 'label': 'Respaldo'},
+      {'clave': 'administracion', 'label': 'Admin.'},
+    ];
 
     Get.dialog(
       StatefulBuilder(
@@ -1723,7 +1776,64 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
                       ),
                     ),
 
-                    const SizedBox(height: 25),
+                    const SizedBox(height: 16),
+
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Módulos de acceso iniciales',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.blueGrey.shade700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children:
+                            modulosDisponibles.map((m) {
+                              final clave = m['clave']!;
+                              final label = m['label']!;
+                              final activo = modulosIniciales.contains(clave);
+                              return FilterChip(
+                                label: Text(
+                                  label,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight:
+                                        activo
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                    color:
+                                        activo
+                                            ? Colors.white
+                                            : Colors.blueGrey.shade800,
+                                  ),
+                                ),
+                                selected: activo,
+                                selectedColor: const Color(0xFF00897B),
+                                checkmarkColor: Colors.white,
+                                backgroundColor: Colors.grey.shade100,
+                                onSelected: (sel) {
+                                  setState(() {
+                                    if (sel) {
+                                      modulosIniciales.add(clave);
+                                    } else {
+                                      modulosIniciales.remove(clave);
+                                    }
+                                  });
+                                },
+                              );
+                            }).toList(),
+                      ),
+                    ),
+
+                    const SizedBox(height: 22),
 
                     // 🔘 Botones
                     Row(
@@ -1774,6 +1884,7 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
                                 nameCtrl.text,
                                 idCtrl.text,
                                 passCtrl.text,
+                                lectura: modulosIniciales.join(','),
                               );
 
                               Get.back(); // cerrar loader

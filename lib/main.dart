@@ -5,6 +5,8 @@ import 'package:get/get.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'; // <--- IMPORTANTE: Faltaba esta línea
 import 'historial_aseguramiento_page.dart';
+import 'historial_ica_page.dart';
+import 'formulario_ica_page.dart';
 // Importaciones de las páginas (vistas)
 import 'login_page.dart';
 import 'home_page.dart';
@@ -63,6 +65,11 @@ class MyApp extends StatelessWidget {
         GetPage(
           name: '/historialaseguramiento',
           page: () => const HistorialAseguramientoPage(),
+        ),
+        GetPage(name: '/ica', page: () => const HistorialIcaPage()),
+        GetPage(
+          name: '/formulario-ica',
+          page: () => const FormularioIcaPage(),
         ),
       ],
     );

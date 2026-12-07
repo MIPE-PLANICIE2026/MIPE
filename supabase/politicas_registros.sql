@@ -29,7 +29,7 @@ create policy "Aseguramiento lectura app"
 
 drop policy if exists "Aseguramiento insercion app" on public.aseguramiento_plaguicidas;
 create policy "Aseguramiento insercion app"
-  on public.aseguramiento_plaguicidas
+  on public.aseguramiento_plaguicidas  
   for insert
   to anon, authenticated
   with check (true);

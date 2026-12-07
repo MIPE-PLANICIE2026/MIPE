@@ -59,3 +59,6 @@ flutter:
     - lib/img/logo.jpg
     - lib/img/logoapli.png
     - assets/ASEGURAMIENTO_DE_PLAGUICIDAS_A_LA_LLEGADA_AL_ALMACEN.xlsx
+    - assets/plantilla_ica_trips.xlsx
+    - assets/ica_logo_planicie.png
+    - assets/ica_logo_ica.png

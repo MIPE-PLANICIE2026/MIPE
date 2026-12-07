@@ -50,6 +50,14 @@ begin
         select coalesce(jsonb_agg(jsonb_build_object('id',id,'valor',nombre,'activo',activo) order by lower(nombre)), '[]'::jsonb) into v_resultado from public.mipe_direcciones;
       when 'grupos_mipe' then
         select coalesce(jsonb_agg(jsonb_build_object('id',id,'valor',nombre,'activo',activo) order by lower(nombre)), '[]'::jsonb) into v_resultado from public.mipe_grupos;
+      when 'ica_variedades' then
+        select coalesce(jsonb_agg(jsonb_build_object('id',id,'valor',nombre,'activo',activo) order by lower(nombre)), '[]'::jsonb) into v_resultado from public.ica_variedades;
+      when 'ica_observaciones_plagas' then
+        select coalesce(jsonb_agg(jsonb_build_object('id',id,'valor',nombre,'activo',activo) order by lower(nombre)), '[]'::jsonb) into v_resultado from public.ica_observaciones_plagas;
+      when 'ica_acciones_tomadas' then
+        select coalesce(jsonb_agg(jsonb_build_object('id',id,'valor',nombre,'activo',activo) order by lower(nombre)), '[]'::jsonb) into v_resultado from public.ica_acciones_tomadas;
+      when 'ica_acciones_poscosecha' then
+        select coalesce(jsonb_agg(jsonb_build_object('id',id,'valor',nombre,'activo',activo) order by lower(nombre)), '[]'::jsonb) into v_resultado from public.ica_acciones_poscosecha;
       else raise exception 'Lista no permitida';
     end case;
     return v_resultado;
@@ -72,6 +80,10 @@ begin
       when 'tipos_mipe' then insert into public.mipe_tipos(nombre) values(v_nombre) on conflict(nombre) do update set activo=true returning id into v_id;
       when 'direcciones_mipe' then insert into public.mipe_direcciones(nombre) values(v_nombre) on conflict(nombre) do update set activo=true returning id into v_id;
       when 'grupos_mipe' then insert into public.mipe_grupos(nombre) values(v_nombre) on conflict(nombre) do update set activo=true returning id into v_id;
+      when 'ica_variedades' then insert into public.ica_variedades(nombre) values(v_nombre) on conflict(nombre) do update set activo=true returning id into v_id;
+      when 'ica_observaciones_plagas' then insert into public.ica_observaciones_plagas(nombre) values(v_nombre) on conflict(nombre) do update set activo=true returning id into v_id;
+      when 'ica_acciones_tomadas' then insert into public.ica_acciones_tomadas(nombre) values(v_nombre) on conflict(nombre) do update set activo=true returning id into v_id;
+      when 'ica_acciones_poscosecha' then insert into public.ica_acciones_poscosecha(nombre) values(v_nombre) on conflict(nombre) do update set activo=true returning id into v_id;
       else raise exception 'Lista no permitida';
     end case;
     return jsonb_build_object('ok', true, 'id', v_id);
@@ -90,6 +102,10 @@ begin
       when 'tipos_mipe' then update public.mipe_tipos set activo=p_activo where id=p_id returning id into v_id;
       when 'direcciones_mipe' then update public.mipe_direcciones set activo=p_activo where id=p_id returning id into v_id;
       when 'grupos_mipe' then update public.mipe_grupos set activo=p_activo where id=p_id returning id into v_id;
+      when 'ica_variedades' then update public.ica_variedades set activo=p_activo where id=p_id returning id into v_id;
+      when 'ica_observaciones_plagas' then update public.ica_observaciones_plagas set activo=p_activo where id=p_id returning id into v_id;
+      when 'ica_acciones_tomadas' then update public.ica_acciones_tomadas set activo=p_activo where id=p_id returning id into v_id;
+      when 'ica_acciones_poscosecha' then update public.ica_acciones_poscosecha set activo=p_activo where id=p_id returning id into v_id;
       else raise exception 'Lista no permitida';
     end case;
     if v_id is null then raise exception 'No se encontró la opción'; end if;
@@ -111,6 +127,10 @@ begin
       when 'tipos_mipe' then update public.mipe_tipos set nombre=v_nombre where id=p_id returning id into v_id;
       when 'direcciones_mipe' then update public.mipe_direcciones set nombre=v_nombre where id=p_id returning id into v_id;
       when 'grupos_mipe' then update public.mipe_grupos set nombre=v_nombre where id=p_id returning id into v_id;
+      when 'ica_variedades' then update public.ica_variedades set nombre=v_nombre where id=p_id returning id into v_id;
+      when 'ica_observaciones_plagas' then update public.ica_observaciones_plagas set nombre=v_nombre where id=p_id returning id into v_id;
+      when 'ica_acciones_tomadas' then update public.ica_acciones_tomadas set nombre=v_nombre where id=p_id returning id into v_id;
+      when 'ica_acciones_poscosecha' then update public.ica_acciones_poscosecha set nombre=v_nombre where id=p_id returning id into v_id;
       else raise exception 'Lista no permitida';
     end case;
     if v_id is null then raise exception 'No se encontró la opción'; end if;
@@ -130,6 +150,10 @@ begin
       when 'tipos_mipe' then delete from public.mipe_tipos where id=p_id returning id into v_id;
       when 'direcciones_mipe' then delete from public.mipe_direcciones where id=p_id returning id into v_id;
       when 'grupos_mipe' then delete from public.mipe_grupos where id=p_id returning id into v_id;
+      when 'ica_variedades' then delete from public.ica_variedades where id=p_id returning id into v_id;
+      when 'ica_observaciones_plagas' then delete from public.ica_observaciones_plagas where id=p_id returning id into v_id;
+      when 'ica_acciones_tomadas' then delete from public.ica_acciones_tomadas where id=p_id returning id into v_id;
+      when 'ica_acciones_poscosecha' then delete from public.ica_acciones_poscosecha where id=p_id returning id into v_id;
       else raise exception 'Lista no permitida';
     end case;
     if v_id is null then raise exception 'No se encontró la opción'; end if;

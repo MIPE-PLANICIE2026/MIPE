@@ -20,9 +20,18 @@ class OfflineSyncService {
     required Map<String, dynamic> payload,
     required String supabaseUrl,
     required String apiKey,
+    String method = 'POST',
+    String? query,
+    String? recordId,
     void Function(int subidos)? alTerminar,
   }) async {
-    await enqueue(table, payload);
+    await enqueue(
+      table,
+      payload,
+      method: method,
+      query: query,
+      recordId: recordId,
+    );
     unawaited(
       syncPending(supabaseUrl: supabaseUrl, apiKey: apiKey)
           .then((subidos) => alTerminar?.call(subidos))
@@ -80,7 +89,12 @@ class OfflineSyncService {
     bool cacheFirst = false,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    final tieneCache = prefs.containsKey(cacheKey);
+    // Una caché vacía ('[]') no cuenta: puede venir de una consulta anterior
+    // bloqueada por RLS o de un catálogo que aún no tenía datos. En ese caso
+    // se espera a internet para no seguir mostrando la lista vacía.
+    final cacheRaw = prefs.getString(cacheKey);
+    final tieneCache =
+        cacheRaw != null && cacheRaw.isNotEmpty && cacheRaw != '[]';
 
     if (cacheFirst && tieneCache) {
       unawaited(_descargarYGuardar(cacheKey, url, headers, const Duration(seconds: 15)));
@@ -120,7 +134,12 @@ class OfflineSyncService {
   static Future<List<Map<String, dynamic>>> pendingRecords(String table) async {
     final prefs = await SharedPreferences.getInstance();
     return _readPending(prefs)
-        .where((item) => item['table'] == table && item['payload'] is Map)
+        .where(
+          (item) =>
+              item['table'] == table &&
+              (item['method'] ?? 'POST').toString().toUpperCase() == 'POST' &&
+              item['payload'] is Map,
+        )
         .map((item) {
           final registro = Map<String, dynamic>.from(item['payload'] as Map);
           final creado =
@@ -139,13 +158,61 @@ class OfflineSyncService {
         .toList();
   }
 
-  static Future<void> enqueue(String table, Map<String, dynamic> payload) async {
+  static Future<Map<String, Map<String, dynamic>>> pendingPatches(
+    String table,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final patches = <String, Map<String, dynamic>>{};
+    for (final item in _readPending(prefs)) {
+      if (item['table'] != table ||
+          (item['method'] ?? '').toString().toUpperCase() != 'PATCH') {
+        continue;
+      }
+      final recordId = item['record_id']?.toString();
+      if (recordId == null || recordId.isEmpty || item['payload'] is! Map) {
+        continue;
+      }
+      patches[recordId] = {
+        ...?patches[recordId],
+        ...Map<String, dynamic>.from(item['payload'] as Map),
+      };
+    }
+    return patches;
+  }
+
+  static Future<Set<String>> pendingDeletes(String table) async {
+    final prefs = await SharedPreferences.getInstance();
+    final deletes = <String>{};
+    for (final item in _readPending(prefs)) {
+      if (item['table'] != table ||
+          (item['method'] ?? '').toString().toUpperCase() != 'DELETE') {
+        continue;
+      }
+      final recordId = item['record_id']?.toString();
+      if (recordId != null && recordId.isNotEmpty) {
+        deletes.add(recordId);
+      }
+    }
+    return deletes;
+  }
+
+  static Future<void> enqueue(
+    String table,
+    Map<String, dynamic> payload, {
+    String method = 'POST',
+    String? query,
+    String? recordId,
+  }) async {
     return _serialized(() async {
       final prefs = await SharedPreferences.getInstance();
       final pending = _readPending(prefs);
+      final normalizedMethod = method.toUpperCase();
       pending.add({
         'id': '${DateTime.now().microsecondsSinceEpoch}_${pending.length}',
         'table': table,
+        if (normalizedMethod != 'POST') 'method': normalizedMethod,
+        if (query != null && query.isNotEmpty) 'query': query,
+        if (recordId != null && recordId.isNotEmpty) 'record_id': recordId,
         'payload': payload,
         'creado_local': DateTime.now().toIso8601String(),
       });
@@ -188,17 +255,55 @@ class OfflineSyncService {
     final subidos = <String>{};
     for (final item in pending) {
       try {
-        final response = await http.post(
-          Uri.parse('$supabaseUrl/rest/v1/${item['table']}'),
-          headers: {
-            'apikey': apiKey,
-            'Authorization': 'Bearer $apiKey',
-            'Content-Type': 'application/json',
-            'Prefer': 'return=minimal',
-          },
-          body: jsonEncode(item['payload']),
-        ).timeout(const Duration(seconds: 12));
-        if (response.statusCode == 200 || response.statusCode == 201) {
+        final method = (item['method'] ?? 'POST').toString().toUpperCase();
+        final query = item['query']?.toString();
+        final uri = Uri.parse(
+          query != null && query.isNotEmpty
+              ? '$supabaseUrl/rest/v1/${item['table']}?$query'
+              : '$supabaseUrl/rest/v1/${item['table']}',
+        );
+
+        late final http.Response response;
+        if (method == 'PATCH') {
+          response = await http
+              .patch(
+                uri,
+                headers: {
+                  'apikey': apiKey,
+                  'Authorization': 'Bearer $apiKey',
+                  'Content-Type': 'application/json',
+                  'Prefer': 'return=minimal',
+                },
+                body: jsonEncode(item['payload']),
+              )
+              .timeout(const Duration(seconds: 12));
+        } else if (method == 'DELETE') {
+          response = await http
+              .delete(
+                uri,
+                headers: {
+                  'apikey': apiKey,
+                  'Authorization': 'Bearer $apiKey',
+                  'Prefer': 'return=minimal',
+                },
+              )
+              .timeout(const Duration(seconds: 12));
+        } else {
+          response = await http
+              .post(
+                uri,
+                headers: {
+                  'apikey': apiKey,
+                  'Authorization': 'Bearer $apiKey',
+                  'Content-Type': 'application/json',
+                  'Prefer': 'return=minimal',
+                },
+                body: jsonEncode(item['payload']),
+              )
+              .timeout(const Duration(seconds: 12));
+        }
+
+        if (response.statusCode >= 200 && response.statusCode < 300) {
           subidos.add(_idDe(item));
           ultimoErrorServidor = null;
         } else if (response.statusCode >= 400 && response.statusCode < 500) {

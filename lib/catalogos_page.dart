@@ -87,6 +87,30 @@ class _CatalogosPageState extends State<CatalogosPage> {
       Icons.explore_rounded,
     ),
     _Catalogo('grupos_mipe', 'Grupos', 'mipe_grupos', Icons.groups_rounded),
+    _Catalogo(
+      'ica_variedades',
+      'ICA · Variedades',
+      'ica_variedades',
+      Icons.local_florist_rounded,
+    ),
+    _Catalogo(
+      'ica_observaciones_plagas',
+      'ICA · Plagas / Obs.',
+      'ica_observaciones_plagas',
+      Icons.pest_control_rounded,
+    ),
+    _Catalogo(
+      'ica_acciones_tomadas',
+      'ICA · Acciones tomadas',
+      'ica_acciones_tomadas',
+      Icons.build_circle_rounded,
+    ),
+    _Catalogo(
+      'ica_acciones_poscosecha',
+      'ICA · Acción Poscosecha',
+      'ica_acciones_poscosecha',
+      Icons.fact_check_rounded,
+    ),
   ];
 
   late _Catalogo _seleccionado = _catalogos.first;

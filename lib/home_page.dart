@@ -313,6 +313,20 @@ class _HomePageState extends State<HomePage> {
                             ],
                             onTap: () => Get.toNamed('/historialaseguramiento'),
                           ),
+                        if (_esAdministradorPrincipal() ||
+                            lectura.contains('ica')) ...[
+                          const SizedBox(height: 20),
+                          _buildActionCard(
+                            title: "REGISTROS ICA",
+                            subtitle: "Monitoreo de Trips en Poscosecha",
+                            icon: Icons.assignment_turned_in_rounded,
+                            gradient: [
+                              const Color(0xFF00897B),
+                              const Color(0xFF005B4F),
+                            ],
+                            onTap: () => Get.toNamed('/ica'),
+                          ),
+                        ],
                         if (lectura.contains('almacen') &&
                             !loginController.esVisitante) ...[
                           const SizedBox(height: 14),

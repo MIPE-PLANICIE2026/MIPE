@@ -326,7 +326,9 @@ class _HomePageState extends State<HomePage> {
                             onTap: () => Get.toNamed('/ica'),
                           ),
                         ],
-                        if (!loginController.esVisitante) ...[
+                        if ((_esAdministradorPrincipal() ||
+                                lectura.contains('mi_firma')) &&
+                            !loginController.esVisitante) ...[
                           const SizedBox(height: 14),
                           _buildActionCard(
                             title: 'MI FIRMA',

@@ -200,6 +200,7 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
       'mapa',
       'almacen',
       'ica',
+      'mi_firma',
       'respaldo',
       'administracion',
       'exportar_excel',
@@ -233,6 +234,12 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
         'subtitle': 'Monitoreo de thrits en poscosecha',
         'icon': Icons.assignment_turned_in_rounded,
         'color': const Color(0xFF00897B),
+      },
+      'mi_firma': {
+        'label': 'MI FIRMA',
+        'subtitle': 'Registrar o actualizar firma digital',
+        'icon': Icons.draw_rounded,
+        'color': const Color(0xFF483DD8),
       },
       'respaldo': {
         'label': 'RESPALDO Y LIMPIEZA',
@@ -1061,10 +1068,12 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
           'mapa',
           'almacen',
           'ica',
+          'mi_firma',
           'respaldo',
           'administracion',
         ].where((m) => partesLectura.contains(m)).length;
     final tieneIca = partesLectura.contains('ica');
+    final tieneMiFirma = partesLectura.contains('mi_firma');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 18),
@@ -1302,6 +1311,39 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                     color: Color(0xFF005B4F),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (tieneMiFirma)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF483DD8).withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: const Color(0xFF483DD8).withValues(alpha: 0.35),
+                              ),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.draw_rounded,
+                                  size: 12,
+                                  color: Color(0xFF483DD8),
+                                ),
+                                SizedBox(width: 4),
+                                Text(
+                                  'MI FIRMA',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF342AB0),
                                   ),
                                 ),
                               ],
@@ -1664,6 +1706,7 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
       {'clave': 'mapa', 'label': 'Mapa'},
       {'clave': 'almacen', 'label': 'Almacén'},
       {'clave': 'ica', 'label': 'Registros ICA'},
+      {'clave': 'mi_firma', 'label': 'Mi firma'},
       {'clave': 'exportar_excel', 'label': 'Excel'},
       {'clave': 'respaldo', 'label': 'Respaldo'},
       {'clave': 'administracion', 'label': 'Admin.'},

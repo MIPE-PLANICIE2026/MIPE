@@ -16,20 +16,36 @@ class IcaExcelService {
     required List<Map<String, dynamic>> registros,
     required String monitor,
     required String asistenteTecnico,
+    String? cuadroManual,
+    String? firmaMonitorBase64,
+    String? firmaJefeMipeBase64,
     String? nombreArchivo,
   }) async {
     final templateBytes = await _cargarPlantilla();
     final fechaNorm = DateTime(fecha.year, fecha.month, fecha.day);
+    final isoKey = IcaCatalogosService.formatIsoDate(fechaNorm);
     final bytes = generarBytesDesdePlantilla(
       templateBytes: templateBytes,
       registrosPorDia: {fechaNorm: registros},
       monitorPorDefecto: monitor,
       asistentePorDefecto: asistenteTecnico,
+      encabezadosPorDia: {
+        isoKey: {
+          'monitor': monitor,
+          'asistente_tecnico': asistenteTecnico,
+          if ((cuadroManual ?? '').trim().isNotEmpty)
+            'cuadro_manual': cuadroManual!.trim(),
+          if ((firmaMonitorBase64 ?? '').trim().isNotEmpty)
+            'firma_monitor_base64': firmaMonitorBase64!.trim(),
+          if ((firmaJefeMipeBase64 ?? '').trim().isNotEmpty)
+            'firma_jefe_mipe_base64': firmaJefeMipeBase64!.trim(),
+        },
+      },
     );
 
     final fileName =
         nombreArchivo ??
-        'MONITOREO_TRIPS_POSCOSECHA_${IcaCatalogosService.formatTabDate(fechaNorm)}.xlsx';
+        'MONITOREO_THRITS_POSCOSECHA_${IcaCatalogosService.formatTabDate(fechaNorm)}.xlsx';
     return saveExcelBytes(bytes, fileName);
   }
 
@@ -97,7 +113,7 @@ class IcaExcelService {
     final mesTexto = nombresMeses[mes - 1];
     final fileName =
         nombreArchivo ??
-        'MONITOREO_DE_TRIPS_EN_POSCOSECHA_${mesTexto}_$anio.xlsx';
+        'MONITOREO_DE_THRITS_EN_POSCOSECHA_${mesTexto}_$anio.xlsx';
     return saveExcelBytes(bytes, fileName);
   }
 
@@ -175,6 +191,8 @@ class IcaExcelService {
     final definedNamesXml = StringBuffer();
     final workbookRelsXml = StringBuffer();
     final contentTypesOverridesXml = StringBuffer();
+    final mediaBySignature = <String, String>{};
+    var nextFirmaMediaId = 1;
 
     sheetEntriesXml.write(
       '<sheet name="lista desplegable" sheetId="1" r:id="rId1"/>',
@@ -196,6 +214,9 @@ class IcaExcelService {
 
       String monitor = monitorPorDefecto;
       String asistente = asistentePorDefecto;
+      String cuadroManual = '';
+      String firmaMonitorBase64 = '';
+      String firmaJefeMipeBase64 = '';
       final headerOverride = encabezadosPorDia?[isoKey];
       if (headerOverride != null) {
         if ((headerOverride['monitor'] ?? '').trim().isNotEmpty) {
@@ -204,12 +225,41 @@ class IcaExcelService {
         if ((headerOverride['asistente_tecnico'] ?? '').trim().isNotEmpty) {
           asistente = headerOverride['asistente_tecnico']!.trim();
         }
-      } else if (registros.isNotEmpty) {
-        final regMonitor = registros.first['monitor']?.toString().trim() ?? '';
-        final regAsistente =
-            registros.first['asistente_tecnico']?.toString().trim() ?? '';
-        if (regMonitor.isNotEmpty) monitor = regMonitor;
-        if (regAsistente.isNotEmpty) asistente = regAsistente;
+        if ((headerOverride['cuadro_manual'] ?? '').trim().isNotEmpty) {
+          cuadroManual = headerOverride['cuadro_manual']!.trim();
+        }
+        if ((headerOverride['firma_monitor_base64'] ?? '').trim().isNotEmpty) {
+          firmaMonitorBase64 = headerOverride['firma_monitor_base64']!.trim();
+        }
+        if ((headerOverride['firma_jefe_mipe_base64'] ?? '')
+            .trim()
+            .isNotEmpty) {
+          firmaJefeMipeBase64 =
+              headerOverride['firma_jefe_mipe_base64']!.trim();
+        }
+      }
+      for (final r in registros) {
+        if (monitor == monitorPorDefecto) {
+          final regMonitor = r['monitor']?.toString().trim() ?? '';
+          if (regMonitor.isNotEmpty) monitor = regMonitor;
+        }
+        if (asistente == asistentePorDefecto) {
+          final regAsistente = r['asistente_tecnico']?.toString().trim() ?? '';
+          if (regAsistente.isNotEmpty) asistente = regAsistente;
+        }
+        if (cuadroManual.isEmpty) {
+          final regCuadro = r['cuadro_manual']?.toString().trim() ?? '';
+          if (regCuadro.isNotEmpty) cuadroManual = regCuadro;
+        }
+        if (firmaMonitorBase64.isEmpty) {
+          final regFirmaMon = r['firma_monitor_base64']?.toString().trim() ?? '';
+          if (regFirmaMon.isNotEmpty) firmaMonitorBase64 = regFirmaMon;
+        }
+        if (firmaJefeMipeBase64.isEmpty) {
+          final regFirma =
+              r['firma_jefe_mipe_base64']?.toString().trim() ?? '';
+          if (regFirma.isNotEmpty) firmaJefeMipeBase64 = regFirma;
+        }
       }
 
       final sheetXml = _construirHojaDiaria(
@@ -218,6 +268,7 @@ class IcaExcelService {
         registros: registros,
         monitor: monitor,
         asistenteTecnico: asistente,
+        cuadroManual: cuadroManual,
         sheetNum: sheetNum,
         esActiva: i == 0,
       );
@@ -236,20 +287,111 @@ class IcaExcelService {
         sheetRelsXml,
       );
 
-      outArchive.addFile(
-        ArchiveFile(
+      final firmaMonitorBytes =
+          firmaMonitorBase64.isNotEmpty
+              ? _decodificarFirmaPng(firmaMonitorBase64)
+              : null;
+      final firmaJefeBytes =
+          firmaJefeMipeBase64.isNotEmpty
+              ? _decodificarFirmaPng(firmaJefeMipeBase64)
+              : null;
+
+      if (firmaMonitorBytes != null || firmaJefeBytes != null) {
+        var updatedDrawingXml = utf8.decode(drawingBytes);
+        var updatedDrawingRelsXml = utf8.decode(drawingRelsBytes);
+
+        void incrustarFirma({
+          required String rawBase64,
+          required List<int> pngBytes,
+          required String relId,
+          required int picId,
+          required String nombre,
+          required int colFrom,
+          required int colTo,
+          required int rowFrom,
+          required int rowTo,
+        }) {
+          final mediaName = mediaBySignature.putIfAbsent(rawBase64, () {
+            final name = 'firma_ica_${nextFirmaMediaId++}.png';
+            outArchive.addFile(
+              ArchiveFile('xl/media/$name', pngBytes.length, pngBytes),
+            );
+            return name;
+          });
+          final anchorXml =
+              '<xdr:twoCellAnchor editAs="oneCell">'
+              '<xdr:from><xdr:col>$colFrom</xdr:col><xdr:colOff>120000</xdr:colOff><xdr:row>$rowFrom</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>'
+              '<xdr:to><xdr:col>$colTo</xdr:col><xdr:colOff>300000</xdr:colOff><xdr:row>$rowTo</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>'
+              '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="$picId" name="$nombre"/>'
+              '<xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>'
+              '<xdr:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="$relId"/>'
+              '<a:stretch><a:fillRect/></a:stretch></xdr:blipFill>'
+              '<xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>'
+              '</xdr:pic><xdr:clientData/></xdr:twoCellAnchor>';
+
+          updatedDrawingXml = updatedDrawingXml.replaceFirst(
+            '</xdr:wsDr>',
+            '$anchorXml</xdr:wsDr>',
+          );
+          updatedDrawingRelsXml = updatedDrawingRelsXml.replaceFirst(
+            '</Relationships>',
+            '<Relationship Id="$relId" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/$mediaName"/></Relationships>',
+          );
+        }
+
+        if (firmaMonitorBytes != null) {
+          incrustarFirma(
+            rawBase64: firmaMonitorBase64,
+            pngBytes: firmaMonitorBytes,
+            relId: 'rId10',
+            picId: 10,
+            nombre: 'Firma Monitora',
+            colFrom: 5,
+            colTo: 7,
+            rowFrom: 515,
+            rowTo: 518,
+          );
+        }
+        if (firmaJefeBytes != null) {
+          incrustarFirma(
+            rawBase64: firmaJefeMipeBase64,
+            pngBytes: firmaJefeBytes,
+            relId: 'rId11',
+            picId: 11,
+            nombre: 'Firma Jefe MIPE',
+            colFrom: 8,
+            colTo: 11,
+            rowFrom: 515,
+            rowTo: 518,
+          );
+        }
+
+        _addUtf8File(
+          outArchive,
           'xl/drawings/drawing$drawingNum.xml',
-          drawingBytes.length,
-          List<int>.from(drawingBytes),
-        ),
-      );
-      outArchive.addFile(
-        ArchiveFile(
+          updatedDrawingXml,
+        );
+        _addUtf8File(
+          outArchive,
           'xl/drawings/_rels/drawing$drawingNum.xml.rels',
-          drawingRelsBytes.length,
-          List<int>.from(drawingRelsBytes),
-        ),
-      );
+          updatedDrawingRelsXml,
+        );
+      } else {
+        outArchive.addFile(
+          ArchiveFile(
+            'xl/drawings/drawing$drawingNum.xml',
+            drawingBytes.length,
+            List<int>.from(drawingBytes),
+          ),
+        );
+        outArchive.addFile(
+          ArchiveFile(
+            'xl/drawings/_rels/drawing$drawingNum.xml.rels',
+            drawingRelsBytes.length,
+            List<int>.from(drawingRelsBytes),
+          ),
+        );
+      }
 
       final escapedTab = _xmlEscape(tabName);
       sheetEntriesXml.write(
@@ -333,6 +475,7 @@ class IcaExcelService {
     required List<Map<String, dynamic>> registros,
     required String monitor,
     required String asistenteTecnico,
+    required String cuadroManual,
     required int sheetNum,
     required bool esActiva,
   }) {
@@ -376,8 +519,13 @@ class IcaExcelService {
 
       final variedad = (reg['variedad'] ?? '').toString().trim();
       final totalTallos =
-          int.tryParse((reg['total_tallos'] ?? '').toString()) ?? 20;
-      final presenciaTrips = _toBool(reg['presencia_trips']);
+          int.tryParse(
+            (reg['total_tallos'] ?? reg['Total_Tallos'] ?? '').toString(),
+          ) ??
+          20;
+      final presenciaTrips = _toBool(
+        reg['presencia_trips'] ?? reg['presencia_THRITS'],
+      );
       final incidencia =
           num.tryParse(
             (reg['porcentaje_incidencia'] ?? '0')
@@ -420,7 +568,26 @@ class IcaExcelService {
       }
     }
 
+    if (cuadroManual.isNotEmpty) {
+      xml = _setCellString(xml, 'B518', cuadroManual);
+    }
+
     return xml;
+  }
+
+  static List<int>? _decodificarFirmaPng(String valor) {
+    final limpio = valor.trim();
+    if (limpio.isEmpty) return null;
+    try {
+      final base64Parte =
+          limpio.contains(',')
+              ? limpio.substring(limpio.indexOf(',') + 1)
+              : limpio;
+      final bytes = base64Decode(base64.normalize(base64Parte));
+      return bytes.isEmpty ? null : bytes;
+    } catch (_) {
+      return null;
+    }
   }
 
   static bool _toBool(dynamic v) {

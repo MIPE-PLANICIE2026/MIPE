@@ -21,9 +21,21 @@ create table if not exists public.monitoreo_trips_poscosecha (
   accion_tomada text not null default 'N/A',
   materiales_no_permitidos boolean not null default false,
   accion_poscosecha text not null default 'Ninguna',
+  cuadro_manual text not null default '',
+  firma_monitor_base64 text,
+  firma_jefe_mipe_base64 text,
   identificacion_registra text,
   fecha_registro timestamptz not null default now()
 );
+
+alter table public.monitoreo_trips_poscosecha
+  add column if not exists cuadro_manual text not null default '';
+
+alter table public.monitoreo_trips_poscosecha
+  add column if not exists firma_monitor_base64 text;
+
+alter table public.monitoreo_trips_poscosecha
+  add column if not exists firma_jefe_mipe_base64 text;
 
 create index if not exists idx_monitoreo_trips_poscosecha_fecha
   on public.monitoreo_trips_poscosecha (fecha desc, id asc);

@@ -6,6 +6,8 @@ import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'firma_captura_dialog.dart';
+import 'firma_digital_service.dart';
 import 'ica_catalogos.dart';
 import 'ica_excel_service.dart';
 import 'login_controller.dart';
@@ -24,6 +26,9 @@ class _IcaSheetRow {
     this.accionPoscosecha,
     this.monitor,
     this.asistenteTecnico,
+    this.cuadroManual,
+    this.firmaMonitorBase64,
+    this.firmaJefeMipeBase64,
     this.pendienteSync = false,
     this.dirty = false,
   });
@@ -39,6 +44,9 @@ class _IcaSheetRow {
   String? accionPoscosecha;
   String? monitor;
   String? asistenteTecnico;
+  String? cuadroManual;
+  String? firmaMonitorBase64;
+  String? firmaJefeMipeBase64;
   bool pendienteSync;
   bool dirty;
 
@@ -68,7 +76,7 @@ class _IcaSheetRow {
     return {
       if (rowIndex != null) 'row_index': rowIndex,
       'variedad': variedad,
-      'total_tallos': totalTallos,
+      'Total_Tallos': totalTallos,
       'presencia_trips': presenciaTrips,
       'porcentaje_incidencia': porcentajeIncidencia,
       'observacion_plaga': observacionPlaga,
@@ -81,9 +89,9 @@ class _IcaSheetRow {
   void aplicarBorrador(Map<String, dynamic> map) {
     variedad = map['variedad']?.toString();
     totalTallos =
-        map['total_tallos'] is int
-            ? map['total_tallos'] as int
-            : int.tryParse((map['total_tallos'] ?? '').toString());
+        map['Total_Tallos'] is int
+            ? map['Total_Tallos'] as int
+            : int.tryParse((map['Total_Tallos'] ?? '').toString());
     presenciaTrips = map['presencia_trips'] is bool
         ? map['presencia_trips'] as bool
         : null;
@@ -105,8 +113,23 @@ class _IcaSheetRow {
     required DateTime fecha,
     required String monitorFallback,
     required String asistenteFallback,
+    String cuadroManualFallback = '',
+    String? firmaMonitorFallback,
+    String? firmaJefeMipeFallback,
     String? identificacionRegistra,
   }) {
+    final cuadro =
+        cuadroManualFallback.trim().isNotEmpty
+            ? cuadroManualFallback.trim()
+            : (cuadroManual ?? '').trim();
+    final firmaMonitor =
+        (firmaMonitorFallback ?? '').trim().isNotEmpty
+            ? firmaMonitorFallback!.trim()
+            : (firmaMonitorBase64 ?? '').trim();
+    final firma =
+        (firmaJefeMipeFallback ?? '').trim().isNotEmpty
+            ? firmaJefeMipeFallback!.trim()
+            : (firmaJefeMipeBase64 ?? '').trim();
     return {
       if (id != null) 'id': id,
       'fecha': IcaCatalogosService.formatIsoDate(fecha),
@@ -129,6 +152,9 @@ class _IcaSheetRow {
           (accionPoscosecha == null || accionPoscosecha!.trim().isEmpty)
               ? 'Ninguna'
               : accionPoscosecha!.trim(),
+      if (cuadro.isNotEmpty) 'cuadro_manual': cuadro,
+      if (firmaMonitor.isNotEmpty) 'firma_monitor_base64': firmaMonitor,
+      if (firma.isNotEmpty) 'firma_jefe_mipe_base64': firma,
       if (identificacionRegistra != null)
         'identificacion_registra': identificacionRegistra,
     };
@@ -153,8 +179,12 @@ class _IcaSheetRow {
       variedad: (map['variedad'] ?? '').toString().trim().isEmpty
           ? null
           : map['variedad'].toString().trim(),
-      totalTallos: int.tryParse((map['total_tallos'] ?? '').toString()),
-      presenciaTrips: parseBoolNullable(map['presencia_trips']),
+      totalTallos: int.tryParse(
+        (map['total_tallos'] ?? map['Total_Tallos'] ?? '').toString(),
+      ),
+      presenciaTrips: parseBoolNullable(
+        map['presencia_trips'] ?? map['presencia_THRITS'],
+      ),
       porcentajeIncidencia: double.tryParse(
         (map['porcentaje_incidencia'] ?? '').toString().replaceAll(',', '.'),
       ),
@@ -175,6 +205,9 @@ class _IcaSheetRow {
               : map['accion_poscosecha'].toString().trim(),
       monitor: map['monitor']?.toString().trim(),
       asistenteTecnico: map['asistente_tecnico']?.toString().trim(),
+      cuadroManual: map['cuadro_manual']?.toString().trim(),
+      firmaMonitorBase64: map['firma_monitor_base64']?.toString().trim(),
+      firmaJefeMipeBase64: map['firma_jefe_mipe_base64']?.toString().trim(),
       pendienteSync: map['_pendiente_sync'] == true,
       dirty: false,
     );
@@ -202,6 +235,7 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
   final LoginController _login = Get.find<LoginController>();
   final TextEditingController _monitorController = TextEditingController();
   final TextEditingController _asistenteController = TextEditingController();
+  final TextEditingController _cuadroManualController = TextEditingController();
   final ScrollController _tabsScrollController = ScrollController();
   final ScrollController _verticalScrollController = ScrollController();
   final ScrollController _horizontalScrollController = ScrollController();
@@ -234,7 +268,29 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
   bool _programandoTexto = false;
   String _monitorDefecto = '';
   String _asistenteDefecto = 'Cristian Mauricio Araque Serrano';
+  String _modoFirma = 'predeterminada';
+  String? _firmaMonitoraPredeterminada;
+  String? _firmaMonitoraCapturada;
+  String? _firmaJefeMipeCapturada;
   Timer? _refreshTimer;
+
+  String? get _firmaMonitoraVisible {
+    if ((_firmaMonitoraCapturada ?? '').trim().isNotEmpty) {
+      return _firmaMonitoraCapturada!.trim();
+    }
+    if (_modoFirma == 'predeterminada' &&
+        (_firmaMonitoraPredeterminada ?? '').trim().isNotEmpty) {
+      return _firmaMonitoraPredeterminada!.trim();
+    }
+    return null;
+  }
+
+  String? get _firmaJefeMipeVisible {
+    if ((_firmaJefeMipeCapturada ?? '').trim().isNotEmpty) {
+      return _firmaJefeMipeCapturada!.trim();
+    }
+    return null;
+  }
 
   bool get _puedeExportar {
     if (_login.esVisitante) {
@@ -278,6 +334,7 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
     _refreshTimer?.cancel();
     _monitorController.dispose();
     _asistenteController.dispose();
+    _cuadroManualController.dispose();
     _tabsScrollController.dispose();
     _verticalScrollController.dispose();
     _horizontalScrollController.dispose();
@@ -327,8 +384,47 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
     await Future.wait([
       _cargarEncabezadoPorDefecto(),
       _cargarBorradoresLocales(),
+      _cargarFirmas(),
     ]);
     await Future.wait([_cargarCatalogos(), _cargarDatosMes()]);
+  }
+
+  Future<void> _cargarFirmas() async {
+    try {
+      final identificacion =
+          (_login.loggedInUser.value?['identificacion'] ?? '')
+              .toString()
+              .trim();
+      if (identificacion.isEmpty || _login.esVisitante) return;
+      final password = _login.passwordEnMemoria;
+      final firmas =
+          password == null || password.isEmpty
+              ? await FirmaDigitalService.leerCache(identificacion)
+              : await FirmaDigitalService.obtenerFirmas(
+                supabaseUrl: _login.supabaseUrl,
+                apiKey: _login.apiKey,
+                identificacion: identificacion,
+                password: password,
+              );
+      if (!mounted) return;
+      String? firmaPredeterminada;
+      String modo = 'predeterminada';
+      for (final f in firmas) {
+        final id = f['identificacion']?.toString() ?? '';
+        if (id == identificacion) {
+          final img = f['firma_png_base64']?.toString().trim() ?? '';
+          if (img.isNotEmpty) firmaPredeterminada = img;
+          if (f['usar_firma_predeterminada'] == false) {
+            modo = 'por_registro';
+          }
+          break;
+        }
+      }
+      setState(() {
+        _firmaMonitoraPredeterminada = firmaPredeterminada;
+        _modoFirma = modo;
+      });
+    } catch (_) {}
   }
 
   Future<void> _cargarEncabezadoPorDefecto() async {
@@ -405,6 +501,11 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
         'encabezado_modificado': true,
         'monitor': _monitorController.text,
         'asistente': _asistenteController.text,
+        'cuadro_manual': _cuadroManualController.text,
+        if (_firmaMonitoraCapturada != null)
+          'firma_monitor_base64': _firmaMonitoraCapturada,
+        if (_firmaJefeMipeCapturada != null)
+          'firma_jefe_mipe_base64': _firmaJefeMipeCapturada,
       },
     };
     _recalcularConteoMes();
@@ -632,7 +733,20 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
           (borrador['monitor'] ?? _monitorController.text).toString();
       _asistenteController.text =
           (borrador['asistente'] ?? _asistenteController.text).toString();
+      _cuadroManualController.text =
+          (borrador['cuadro_manual'] ?? _cuadroManualController.text)
+              .toString();
       _programandoTexto = false;
+      final firmaMonitorDraft =
+          borrador['firma_monitor_base64']?.toString().trim();
+      if (firmaMonitorDraft != null && firmaMonitorDraft.isNotEmpty) {
+        _firmaMonitoraCapturada = firmaMonitorDraft;
+      }
+      final firmaDraft =
+          borrador['firma_jefe_mipe_base64']?.toString().trim();
+      if (firmaDraft != null && firmaDraft.isNotEmpty) {
+        _firmaJefeMipeCapturada = firmaDraft;
+      }
     }
     _notificarEstadoCambios();
   }
@@ -640,6 +754,9 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
   void _sincronizarEncabezadoDia() {
     String monitor = _monitorDefecto;
     String asistente = _asistenteDefecto;
+    String cuadroManual = '';
+    String? firmaMonitorDia;
+    String? firmaDia;
     for (final f in _filasDia) {
       if ((f.monitor ?? '').trim().isNotEmpty) {
         monitor = f.monitor!.trim();
@@ -652,10 +769,31 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
         break;
       }
     }
+    for (final f in _filasDia) {
+      if ((f.cuadroManual ?? '').trim().isNotEmpty) {
+        cuadroManual = f.cuadroManual!.trim();
+        break;
+      }
+    }
+    for (final f in _filasDia) {
+      if ((f.firmaMonitorBase64 ?? '').trim().isNotEmpty) {
+        firmaMonitorDia = f.firmaMonitorBase64!.trim();
+        break;
+      }
+    }
+    for (final f in _filasDia) {
+      if ((f.firmaJefeMipeBase64 ?? '').trim().isNotEmpty) {
+        firmaDia = f.firmaJefeMipeBase64!.trim();
+        break;
+      }
+    }
     _programandoTexto = true;
     _monitorController.text = monitor;
     _asistenteController.text = asistente;
+    _cuadroManualController.text = cuadroManual;
     _programandoTexto = false;
+    _firmaMonitoraCapturada = firmaMonitorDia;
+    _firmaJefeMipeCapturada = firmaDia;
   }
 
   void _onFilaEditada(int index) {
@@ -794,12 +932,18 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
 
       final identificacion =
           _login.loggedInUser.value?['identificacion']?.toString();
+      final cuadroManual = _cuadroManualController.text.trim();
+      final firmaMonitor = _firmaMonitoraVisible;
+      final firmaJefeMipe = _firmaJefeMipeVisible;
 
       for (final fila in filasParaActualizar) {
         final payload = fila.toMap(
           fecha: _fechaSeleccionada,
           monitorFallback: monitor,
           asistenteFallback: asistente,
+          cuadroManualFallback: cuadroManual,
+          firmaMonitorFallback: firmaMonitor,
+          firmaJefeMipeFallback: firmaJefeMipe,
           identificacionRegistra: identificacion,
         )..remove('id');
 
@@ -814,6 +958,9 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
         fila.pendienteSync = true;
         fila.monitor = monitor;
         fila.asistenteTecnico = asistente;
+        fila.cuadroManual = cuadroManual;
+        fila.firmaMonitorBase64 = firmaMonitor;
+        fila.firmaJefeMipeBase64 = firmaJefeMipe;
       }
 
       for (final fila in filasNuevas) {
@@ -821,6 +968,9 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
           fecha: _fechaSeleccionada,
           monitorFallback: monitor,
           asistenteFallback: asistente,
+          cuadroManualFallback: cuadroManual,
+          firmaMonitorFallback: firmaMonitor,
+          firmaJefeMipeFallback: firmaJefeMipe,
           identificacionRegistra: identificacion,
         );
         await OfflineSyncService.enqueue('monitoreo_trips_poscosecha', payload);
@@ -828,6 +978,9 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
         fila.pendienteSync = true;
         fila.monitor = monitor;
         fila.asistenteTecnico = asistente;
+        fila.cuadroManual = cuadroManual;
+        fila.firmaMonitorBase64 = firmaMonitor;
+        fila.firmaJefeMipeBase64 = firmaJefeMipe;
       }
 
       final iso = IcaCatalogosService.formatIsoDate(_fechaSeleccionada);
@@ -1119,6 +1272,9 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
     try {
       final monitor = _monitorController.text.trim();
       final asistente = _asistenteController.text.trim();
+      final cuadroManual = _cuadroManualController.text.trim();
+      final firmaMonitor = _firmaMonitoraVisible;
+      final firmaJefeMipe = _firmaJefeMipeVisible;
       final registrosDia =
           _filasDia
               .where((f) => f.tieneAlgunDato)
@@ -1129,6 +1285,9 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
                       monitor.isNotEmpty ? monitor : _monitorDefecto,
                   asistenteFallback:
                       asistente.isNotEmpty ? asistente : _asistenteDefecto,
+                  cuadroManualFallback: cuadroManual,
+                  firmaMonitorFallback: firmaMonitor,
+                  firmaJefeMipeFallback: firmaJefeMipe,
                 ),
               )
               .toList();
@@ -1140,6 +1299,9 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
           registros: registrosDia,
           monitor: monitor,
           asistenteTecnico: asistente,
+          cuadroManual: cuadroManual,
+          firmaMonitorBase64: firmaMonitor,
+          firmaJefeMipeBase64: firmaJefeMipe,
         );
       } else {
         await _guardarBorradorDiaActual();
@@ -1148,6 +1310,7 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
         final combinadosMes = <Map<String, dynamic>>[
           for (final r in _registrosMes) Map<String, dynamic>.from(r),
         ];
+        final encabezadosPorDia = <String, Map<String, String>>{};
 
         for (final entry in _borradoresPorFecha.entries) {
           final fechaDraft = IcaCatalogosService.parseFechaIso(entry.key);
@@ -1165,6 +1328,22 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
               (borrador['asistente'] ?? '').toString().trim().isNotEmpty
                   ? borrador['asistente'].toString().trim()
                   : _asistenteDefecto;
+          final cuadroDraft =
+              (borrador['cuadro_manual'] ?? '').toString().trim();
+          final firmaMonDraft =
+              (borrador['firma_monitor_base64'] ?? '').toString().trim();
+          final firmaDraft =
+              (borrador['firma_jefe_mipe_base64'] ?? '').toString().trim();
+          if (borrador['encabezado_modificado'] == true) {
+            encabezadosPorDia[entry.key] = {
+              'monitor': monDraft,
+              'asistente_tecnico': asisDraft,
+              if (cuadroDraft.isNotEmpty) 'cuadro_manual': cuadroDraft,
+              if (firmaMonDraft.isNotEmpty)
+                'firma_monitor_base64': firmaMonDraft,
+              if (firmaDraft.isNotEmpty) 'firma_jefe_mipe_base64': firmaDraft,
+            };
+          }
 
           final editadas = borrador['editadas'];
           if (editadas is Map) {
@@ -1182,6 +1361,9 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
                       fecha: fechaDraft,
                       monitorFallback: monDraft,
                       asistenteFallback: asisDraft,
+                      cuadroManualFallback: cuadroDraft,
+                      firmaMonitorFallback: firmaMonDraft,
+                      firmaJefeMipeFallback: firmaDraft,
                     ),
                   );
               }
@@ -1200,6 +1382,9 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
                     fecha: fechaDraft,
                     monitorFallback: monDraft,
                     asistenteFallback: asisDraft,
+                    cuadroManualFallback: cuadroDraft,
+                    firmaMonitorFallback: firmaMonDraft,
+                    firmaJefeMipeFallback: firmaDraft,
                   ),
                 );
               }
@@ -1214,6 +1399,8 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
           incluirTodosLosDias: modo == 'mes_completo',
           monitorPorDefecto: _monitorDefecto,
           asistentePorDefecto: _asistenteDefecto,
+          encabezadosPorDia:
+              encabezadosPorDia.isNotEmpty ? encabezadosPorDia : null,
         );
       }
 
@@ -1252,7 +1439,7 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Planilla ICA · Monitoreo de Trips',
+              'Planilla ICA · Monitoreo de Thrits',
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             Text(
@@ -1514,10 +1701,14 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
                   ),
                   Text(
                     'MIPE',
-                    style: TextStyle(fontSize: 13, color: Colors.black87),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.black,
+                    ),
                   ),
                   Text(
-                    'PLANILLA DE MONITOREO DE TRIPS EN POSCOSECHA',
+                    'PLANILLA DE MONITOREO DE THRITS EN POSCOSECHA',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -1651,7 +1842,7 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
           _headerCell('#', 40, 54),
           _headerCell('Fecha', 105, 54),
           _headerCell('Variedad', 155, 54),
-          _headerCell('Total tallos', 92, 54),
+          _headerCell('Total Tallos', 92, 54),
           SizedBox(
             width: 116,
             height: 54,
@@ -1667,7 +1858,7 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
                     ),
                   ),
                   child: const Text(
-                    'Presencia de Trips',
+                    'Presencia de Thrits',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
                   ),
                 ),
@@ -1765,19 +1956,140 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
     );
   }
 
+  Future<void> _capturarFirma({
+    required String titulo,
+    required ValueChanged<String> onFirmada,
+  }) async {
+    if (!_puedeEditar) return;
+    final firma = await mostrarDialogoFirma(
+      context,
+      titulo: titulo,
+      subtitulo: 'La firma se guardará en esta planilla y en el Excel.',
+      color: _darkTeal,
+    );
+    if (firma != null && firma.isNotEmpty && mounted) {
+      setState(() {
+        onFirmada(firma);
+        if (!_encabezadoModificado) {
+          _encabezadoModificado = true;
+          _notificarEstadoCambios();
+        }
+      });
+      unawaited(_guardarBorradorDiaActual());
+    }
+  }
+
+  Widget _buildFirmaBox({
+    required String etiqueta,
+    required String? firmaVisible,
+    required VoidCallback onTap,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          etiqueta,
+          style: const TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: Colors.black87,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            InkWell(
+              onTap: _puedeEditar ? onTap : null,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                width: 220,
+                height: 66,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFAFAFA),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: firmaVisible != null ? _teal : Colors.grey.shade400,
+                  ),
+                ),
+                child:
+                    firmaVisible != null
+                        ? _buildFirmaPreview(firmaVisible)
+                        : Center(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.draw_rounded,
+                                size: 17,
+                                color: Colors.blueGrey.shade500,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                _puedeEditar
+                                    ? 'Toca para firmar'
+                                    : 'Sin firma',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  color: Colors.blueGrey.shade600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+              ),
+            ),
+            if (_puedeEditar && firmaVisible != null) ...[
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: 'Cambiar firma',
+                onPressed: onTap,
+                icon: const Icon(
+                  Icons.edit_rounded,
+                  size: 16,
+                  color: _darkTeal,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFirmaPreview(String firmaBase64) {
+    try {
+      final limpia =
+          firmaBase64.contains(',')
+              ? firmaBase64.substring(firmaBase64.indexOf(',') + 1)
+              : firmaBase64;
+      final bytes = base64Decode(base64.normalize(limpia));
+      return Image.memory(bytes, fit: BoxFit.contain);
+    } catch (_) {
+      return const Center(
+        child: Text(
+          'Firma cargada',
+          style: TextStyle(fontSize: 11, color: Colors.black54),
+        ),
+      );
+    }
+  }
+
   Widget _buildOfficialFooter() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: const [
-        Text(
+      children: [
+        const Text(
           '(*)(Total Ramos infectados/Total Ramos)*100',
           style: TextStyle(fontSize: 11, color: Colors.black87),
         ),
-        Text(
+        const Text(
           '(**)Materiales no permitidos(Estupefacientes, armas, explosivos,alucinogenos)',
           style: TextStyle(fontSize: 11, color: Colors.black87),
         ),
-        Text(
+        const Text(
           'Nota: Esta inspeccion cumple con los parametros establecidos por el programa de seguridad BASC',
           style: TextStyle(
             fontSize: 11,
@@ -1785,20 +2097,93 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
             color: Colors.black87,
           ),
         ),
-        SizedBox(height: 12),
+        const SizedBox(height: 12),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Text(
-                'Revisión de Funcionario ICA: _____________________________________________',
-                style: TextStyle(fontSize: 11.5, color: Colors.black87),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Revisión de Funcionario ICA: _____________________________________________',
+                    style: TextStyle(fontSize: 11.5, color: Colors.black87),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: 352,
+                    height: 54,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: Colors.black87, width: 1.0),
+                    ),
+                    child: TextField(
+                      controller: _cuadroManualController,
+                      enabled: _puedeEditar,
+                      textAlign: TextAlign.center,
+                      textAlignVertical: TextAlignVertical.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: Colors.black87,
+                      ),
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 10,
+                        ),
+                      ),
+                      onChanged: (_) {
+                        if (_programandoTexto) return;
+                        if (!_encabezadoModificado) {
+                          _encabezadoModificado = true;
+                          _notificarEstadoCambios();
+                        }
+                        unawaited(_guardarBorradorDiaActual());
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
-            SizedBox(width: 24),
+            const SizedBox(width: 24),
             Expanded(
-              child: Text(
-                'Revisión del Jefe MIPE: _____________________________________________',
-                style: TextStyle(fontSize: 11.5, color: Colors.black87),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Revisión del Jefe MIPE: _____________________________________________',
+                    style: TextStyle(fontSize: 11.5, color: Colors.black87),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 12,
+                    children: [
+                      _buildFirmaBox(
+                        etiqueta: 'Firma de la Monitora',
+                        firmaVisible: _firmaMonitoraVisible,
+                        onTap:
+                            () => _capturarFirma(
+                              titulo: 'Firma de la Monitora',
+                              onFirmada: (f) => _firmaMonitoraCapturada = f,
+                            ),
+                      ),
+                      _buildFirmaBox(
+                        etiqueta: 'Firma del Jefe MIPE',
+                        firmaVisible: _firmaJefeMipeVisible,
+                        onTap:
+                            () => _capturarFirma(
+                              titulo: 'Firma del Jefe MIPE',
+                              onFirmada: (f) => _firmaJefeMipeCapturada = f,
+                            ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'login_controller.dart';
 import 'password_dialog.dart';
-import 'formulario_page.dart';
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -318,7 +317,7 @@ class _HomePageState extends State<HomePage> {
                           const SizedBox(height: 20),
                           _buildActionCard(
                             title: "REGISTROS ICA",
-                            subtitle: "Monitoreo de Trips en Poscosecha",
+                            subtitle: "Monitoreo de Thrits en Poscosecha",
                             icon: Icons.assignment_turned_in_rounded,
                             gradient: [
                               const Color(0xFF00897B),
@@ -327,8 +326,7 @@ class _HomePageState extends State<HomePage> {
                             onTap: () => Get.toNamed('/ica'),
                           ),
                         ],
-                        if (lectura.contains('almacen') &&
-                            !loginController.esVisitante) ...[
+                        if (!loginController.esVisitante) ...[
                           const SizedBox(height: 14),
                           _buildActionCard(
                             title: 'MI FIRMA',

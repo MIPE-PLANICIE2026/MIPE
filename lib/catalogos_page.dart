@@ -88,6 +88,18 @@ class _CatalogosPageState extends State<CatalogosPage> {
     ),
     _Catalogo('grupos_mipe', 'Grupos', 'mipe_grupos', Icons.groups_rounded),
     _Catalogo(
+      'equipos',
+      'Equipos',
+      'equipos',
+      Icons.precision_manufacturing_rounded,
+    ),
+    _Catalogo(
+      'blancos_biologicos',
+      'Blancos biológicos',
+      'blancos_biologicos',
+      Icons.bug_report_rounded,
+    ),
+    _Catalogo(
       'ica_variedades',
       'ICA · Variedades',
       'ica_variedades',

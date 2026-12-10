@@ -81,8 +81,8 @@ class _FormularioIcaPageState extends State<FormularioIcaPage> {
       final v = (edit['variedad'] ?? '').toString().trim();
       _variedad = v.isNotEmpty ? v : null;
       _totalTallos =
-          int.tryParse((edit['total_tallos'] ?? '20').toString()) ?? 20;
-      _presenciaTrips = _toBool(edit['presencia_trips']);
+          int.tryParse((edit['Total_Tallos'] ?? '20').toString()) ?? 20;
+      _presenciaTrips = _toBool(edit['presencia_THRITS']);
       _porcentajeIncidencia =
           double.tryParse(
             (edit['porcentaje_incidencia'] ?? '0')
@@ -203,7 +203,7 @@ class _FormularioIcaPageState extends State<FormularioIcaPage> {
       'monitor': _monitorController.text.trim(),
       'asistente_tecnico': _asistenteController.text.trim(),
       'variedad': _variedad ?? '',
-      'total_tallos': _totalTallos,
+      'Total_Tallos': _totalTallos,
       'presencia_trips': _presenciaTrips,
       'porcentaje_incidencia': _porcentajeIncidencia,
       'observacion_plaga': _observacionPlaga,
@@ -423,7 +423,7 @@ class _FormularioIcaPageState extends State<FormularioIcaPage> {
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
               ),
               const Text(
-                'Planilla de Monitoreo de Trips en Poscosecha',
+                'Planilla de Monitoreo de Thrits en Poscosecha',
                 style: TextStyle(fontSize: 11, color: Colors.white70),
               ),
             ],
@@ -562,7 +562,7 @@ class _FormularioIcaPageState extends State<FormularioIcaPage> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'Total tallos *',
+                          'Total Tallos *',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
@@ -604,7 +604,7 @@ class _FormularioIcaPageState extends State<FormularioIcaPage> {
                         ),
                         const SizedBox(height: 16),
                         _buildYesNoToggle(
-                          label: 'Presencia de Trips',
+                          label: 'Presencia de Thrits',
                           value: _presenciaTrips,
                           onChanged: (val) {
                             setState(() {

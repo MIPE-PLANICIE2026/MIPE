@@ -15,7 +15,7 @@ void main() {
       DateTime(2026, 12, 1): [
         {
           'variedad': 'Caronte',
-          'total_tallos': 40,
+          'Total_Tallos': 40,
           'presencia_trips': true,
           'porcentaje_incidencia': 2.5,
           'observacion_plaga': 'Thrips flor',
@@ -27,7 +27,7 @@ void main() {
         },
         {
           'variedad': 'Tangelo°',
-          'total_tallos': 60,
+          'Total_Tallos': 60,
           'presencia_trips': false,
           'porcentaje_incidencia': 0,
           'observacion_plaga': 'Ácaros',
@@ -41,8 +41,8 @@ void main() {
       DateTime(2026, 12, 2): [
         {
           'variedad': 'Bizet',
-          'total_tallos': 20,
-          'presencia_trips': false,
+          'Total_Tallos': 20,
+          'presencia_THRITS': false,
           'porcentaje_incidencia': 0,
           'observacion_plaga': 'Ninguna',
           'accion_tomada': 'N/A',

@@ -263,6 +263,18 @@ class OfflineSyncService {
               : '$supabaseUrl/rest/v1/${item['table']}',
         );
 
+        dynamic payload = item['payload'];
+        if (item['table'] == 'monitoreo_trips_poscosecha' && payload is Map) {
+          final fixed = Map<String, dynamic>.from(payload);
+          if (fixed.containsKey('Total_Tallos')) {
+            fixed['total_tallos'] = fixed.remove('Total_Tallos');
+          }
+          if (fixed.containsKey('presencia_THRITS')) {
+            fixed['presencia_trips'] = fixed.remove('presencia_THRITS');
+          }
+          payload = fixed;
+        }
+
         late final http.Response response;
         if (method == 'PATCH') {
           response = await http
@@ -274,7 +286,7 @@ class OfflineSyncService {
                   'Content-Type': 'application/json',
                   'Prefer': 'return=minimal',
                 },
-                body: jsonEncode(item['payload']),
+                body: jsonEncode(payload),
               )
               .timeout(const Duration(seconds: 12));
         } else if (method == 'DELETE') {
@@ -298,7 +310,7 @@ class OfflineSyncService {
                   'Content-Type': 'application/json',
                   'Prefer': 'return=minimal',
                 },
-                body: jsonEncode(item['payload']),
+                body: jsonEncode(payload),
               )
               .timeout(const Duration(seconds: 12));
         }

@@ -1443,7 +1443,7 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             Text(
-              'Formato oficial ICA para el registro de monitoreo de Thrits en poscosech',
+              'Formato oficial ICA para el monitoreo de Thrits en poscosecha',
               style: TextStyle(fontSize: 11, color: Colors.white70),
             ),
           ],

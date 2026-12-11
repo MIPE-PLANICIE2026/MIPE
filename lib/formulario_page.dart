@@ -567,7 +567,12 @@ class _FormularioPageState extends State<FormularioPage> {
       );
       if (data.isNotEmpty) {
         setState(() {
-          _blancosDisponibles = List<Map<String, dynamic>>.from(data);
+          _blancosDisponibles =
+              data
+                  .whereType<Map>()
+                  .map((e) => Map<String, dynamic>.from(e))
+                  .where((e) => e['activo'] != false)
+                  .toList();
         });
         print('✅ Blancos biológicos cargados desde Supabase:');
         for (var blanco in _blancosDisponibles) {
@@ -601,7 +606,12 @@ class _FormularioPageState extends State<FormularioPage> {
       );
       if (data.isNotEmpty) {
         setState(() {
-          _equiposDisponibles = List<Map<String, dynamic>>.from(data);
+          _equiposDisponibles =
+              data
+                  .whereType<Map>()
+                  .map((e) => Map<String, dynamic>.from(e))
+                  .where((e) => e['activo'] != false)
+                  .toList();
         });
         print('✅ Equipos cargados desde Supabase:');
         for (var equipo in _equiposDisponibles) {

@@ -1,5 +1,11 @@
--- Gestión de opciones desplegables del módulo de aseguramiento.
+-- Gestión de opciones desplegables del módulo de aseguramiento, MIPE e ICA.
 begin;
+
+alter table public.equipos
+  add column if not exists activo boolean not null default true;
+
+alter table public.blancos_biologicos
+  add column if not exists activo boolean not null default true;
 
 create or replace function public.gestionar_opciones_listas_admin(
   p_identificacion text,
@@ -50,6 +56,10 @@ begin
         select coalesce(jsonb_agg(jsonb_build_object('id',id,'valor',nombre,'activo',activo) order by lower(nombre)), '[]'::jsonb) into v_resultado from public.mipe_direcciones;
       when 'grupos_mipe' then
         select coalesce(jsonb_agg(jsonb_build_object('id',id,'valor',nombre,'activo',activo) order by lower(nombre)), '[]'::jsonb) into v_resultado from public.mipe_grupos;
+      when 'equipos' then
+        select coalesce(jsonb_agg(jsonb_build_object('id',id,'valor',nombre,'activo',activo) order by lower(nombre)), '[]'::jsonb) into v_resultado from public.equipos;
+      when 'blancos_biologicos' then
+        select coalesce(jsonb_agg(jsonb_build_object('id',id,'valor',nombre,'activo',activo) order by lower(nombre)), '[]'::jsonb) into v_resultado from public.blancos_biologicos;
       when 'ica_variedades' then
         select coalesce(jsonb_agg(jsonb_build_object('id',id,'valor',nombre,'activo',activo) order by lower(nombre)), '[]'::jsonb) into v_resultado from public.ica_variedades;
       when 'ica_observaciones_plagas' then
@@ -80,6 +90,8 @@ begin
       when 'tipos_mipe' then insert into public.mipe_tipos(nombre) values(v_nombre) on conflict(nombre) do update set activo=true returning id into v_id;
       when 'direcciones_mipe' then insert into public.mipe_direcciones(nombre) values(v_nombre) on conflict(nombre) do update set activo=true returning id into v_id;
       when 'grupos_mipe' then insert into public.mipe_grupos(nombre) values(v_nombre) on conflict(nombre) do update set activo=true returning id into v_id;
+      when 'equipos' then insert into public.equipos(nombre) values(v_nombre) on conflict(nombre) do update set activo=true returning id into v_id;
+      when 'blancos_biologicos' then insert into public.blancos_biologicos(nombre) values(v_nombre) on conflict(nombre) do update set activo=true returning id into v_id;
       when 'ica_variedades' then insert into public.ica_variedades(nombre) values(v_nombre) on conflict(nombre) do update set activo=true returning id into v_id;
       when 'ica_observaciones_plagas' then insert into public.ica_observaciones_plagas(nombre) values(v_nombre) on conflict(nombre) do update set activo=true returning id into v_id;
       when 'ica_acciones_tomadas' then insert into public.ica_acciones_tomadas(nombre) values(v_nombre) on conflict(nombre) do update set activo=true returning id into v_id;
@@ -102,6 +114,8 @@ begin
       when 'tipos_mipe' then update public.mipe_tipos set activo=p_activo where id=p_id returning id into v_id;
       when 'direcciones_mipe' then update public.mipe_direcciones set activo=p_activo where id=p_id returning id into v_id;
       when 'grupos_mipe' then update public.mipe_grupos set activo=p_activo where id=p_id returning id into v_id;
+      when 'equipos' then update public.equipos set activo=p_activo where id=p_id returning id into v_id;
+      when 'blancos_biologicos' then update public.blancos_biologicos set activo=p_activo where id=p_id returning id into v_id;
       when 'ica_variedades' then update public.ica_variedades set activo=p_activo where id=p_id returning id into v_id;
       when 'ica_observaciones_plagas' then update public.ica_observaciones_plagas set activo=p_activo where id=p_id returning id into v_id;
       when 'ica_acciones_tomadas' then update public.ica_acciones_tomadas set activo=p_activo where id=p_id returning id into v_id;
@@ -127,6 +141,8 @@ begin
       when 'tipos_mipe' then update public.mipe_tipos set nombre=v_nombre where id=p_id returning id into v_id;
       when 'direcciones_mipe' then update public.mipe_direcciones set nombre=v_nombre where id=p_id returning id into v_id;
       when 'grupos_mipe' then update public.mipe_grupos set nombre=v_nombre where id=p_id returning id into v_id;
+      when 'equipos' then update public.equipos set nombre=v_nombre where id=p_id returning id into v_id;
+      when 'blancos_biologicos' then update public.blancos_biologicos set nombre=v_nombre where id=p_id returning id into v_id;
       when 'ica_variedades' then update public.ica_variedades set nombre=v_nombre where id=p_id returning id into v_id;
       when 'ica_observaciones_plagas' then update public.ica_observaciones_plagas set nombre=v_nombre where id=p_id returning id into v_id;
       when 'ica_acciones_tomadas' then update public.ica_acciones_tomadas set nombre=v_nombre where id=p_id returning id into v_id;
@@ -150,6 +166,8 @@ begin
       when 'tipos_mipe' then delete from public.mipe_tipos where id=p_id returning id into v_id;
       when 'direcciones_mipe' then delete from public.mipe_direcciones where id=p_id returning id into v_id;
       when 'grupos_mipe' then delete from public.mipe_grupos where id=p_id returning id into v_id;
+      when 'equipos' then delete from public.equipos where id=p_id returning id into v_id;
+      when 'blancos_biologicos' then delete from public.blancos_biologicos where id=p_id returning id into v_id;
       when 'ica_variedades' then delete from public.ica_variedades where id=p_id returning id into v_id;
       when 'ica_observaciones_plagas' then delete from public.ica_observaciones_plagas where id=p_id returning id into v_id;
       when 'ica_acciones_tomadas' then delete from public.ica_acciones_tomadas where id=p_id returning id into v_id;

@@ -1443,7 +1443,7 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             Text(
-              'Formato oficial editable con listas desplegables',
+              'Formato oficial ICA para el registro de monitoreo de Thrits en poscosech',
               style: TextStyle(fontSize: 11, color: Colors.white70),
             ),
           ],
@@ -1593,20 +1593,14 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: Colors.grey.shade400),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
-      child: Scrollbar(
-        controller: _verticalScrollController,
-        thumbVisibility: true,
-        child: CustomScrollView(
+      child: RepaintBoundary(
+        child: Scrollbar(
           controller: _verticalScrollController,
-          cacheExtent: 180,
+          thumbVisibility: true,
+          child: CustomScrollView(
+            controller: _verticalScrollController,
+            cacheExtent: 480,
           slivers: [
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
@@ -1659,7 +1653,8 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               sliver: SliverToBoxAdapter(child: _buildOfficialFooter()),
             ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1857,9 +1852,20 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
                       bottom: BorderSide(color: Colors.black87),
                     ),
                   ),
-                  child: const Text(
-                    'Presencia de Thrits',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                  child: const Text.rich(
+                    TextSpan(
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
+                      children: [
+                        TextSpan(text: 'Presencia de '),
+                        TextSpan(
+                          text: 'Thrips',
+                          style: TextStyle(fontStyle: FontStyle.italic),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Expanded(

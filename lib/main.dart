@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/formulario_almacen_page.dart';
 import 'package:flutter_application_1/gestusu%20_page.dart';
@@ -39,6 +40,7 @@ class MyApp extends StatelessWidget {
     return GetMaterialApp(
       debugShowCheckedModeBanner: false, // Quita la banda roja de "Debug"
       title: 'MIPE | La Planicie',
+      scrollBehavior: const _AppScrollBehavior(),
 
       // CONFIGURACIÓN DE IDIOMAS (Ahora funcionará porque importamos la librería)
       localizationsDelegates: const [
@@ -74,4 +76,17 @@ class MyApp extends StatelessWidget {
       ],
     );
   }
+}
+
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.stylus,
+    PointerDeviceKind.invertedStylus,
+    PointerDeviceKind.trackpad,
+  };
 }

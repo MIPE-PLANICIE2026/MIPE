@@ -565,6 +565,7 @@ class _FormularioIcaPageState extends State<FormularioIcaPage> {
                           'Total Tallos *',
                           style: TextStyle(
                             fontSize: 13,
+                            fontStyle: FontStyle.italic,
                             fontWeight: FontWeight.w700,
                             color: Colors.blueGrey.shade700,
                           ),
@@ -605,6 +606,8 @@ class _FormularioIcaPageState extends State<FormularioIcaPage> {
                         const SizedBox(height: 16),
                         _buildYesNoToggle(
                           label: 'Presencia de Thrits',
+            
+                          
                           value: _presenciaTrips,
                           onChanged: (val) {
                             setState(() {

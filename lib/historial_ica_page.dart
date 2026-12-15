@@ -266,7 +266,7 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
   bool _exportando = false;
   bool _encabezadoModificado = false;
   bool _programandoTexto = false;
-  String _monitorDefecto = '';
+  String _monitorDefecto = 'Daniela Barrera';
   String _asistenteDefecto = 'Cristian Mauricio Araque Serrano';
   String _modoFirma = 'predeterminada';
   String? _firmaMonitoraPredeterminada;
@@ -430,12 +430,9 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
   Future<void> _cargarEncabezadoPorDefecto() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    final usuarioNombre =
-        (_login.loggedInUser.value?['nombres'] ?? '').toString().trim();
-    final ultimoMonitor = (prefs.getString(_prefMonitorKey) ?? '').trim();
     final ultimoAsistente = (prefs.getString(_prefAsistenteKey) ?? '').trim();
 
-    _monitorDefecto = ultimoMonitor.isNotEmpty ? ultimoMonitor : usuarioNombre;
+    _monitorDefecto = 'Daniela Barrera';
     if (ultimoAsistente.isNotEmpty) {
       _asistenteDefecto = ultimoAsistente;
     }

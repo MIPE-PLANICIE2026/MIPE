@@ -231,7 +231,7 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
       },
       'ica': {
         'label': 'REGISTROS ICA',
-        'subtitle': 'Monitoreo de thrits en poscosecha',
+        'subtitle': 'Monitoreo de thrips en poscosecha',
         'icon': Icons.assignment_turned_in_rounded,
         'color': const Color(0xFF00897B),
       },

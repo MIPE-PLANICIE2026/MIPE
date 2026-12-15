@@ -1439,11 +1439,11 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Planilla ICA · Monitoreo de Thrits',
+              'Planilla ICA · Monitoreo de Thrips',
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             Text(
-              'Formato oficial ICA para el monitoreo de Thrits en poscosecha',
+              'Formato oficial ICA para el monitoreo de Thrips en poscosecha',
               style: TextStyle(fontSize: 11, color: Colors.white70),
             ),
           ],
@@ -1703,7 +1703,7 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
                     ),
                   ),
                   Text(
-                    'PLANILLA DE MONITOREO DE THRITS EN POSCOSECHA',
+                    'PLANILLA DE MONITOREO DE THRIPS EN POSCOSECHA',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,

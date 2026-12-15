@@ -113,7 +113,7 @@ class IcaExcelService {
     final mesTexto = nombresMeses[mes - 1];
     final fileName =
         nombreArchivo ??
-        'MONITOREO_DE_THRITS_EN_POSCOSECHA_${mesTexto}_$anio.xlsx';
+        'MONITOREO_DE_THRIPS_EN_POSCOSECHA_${mesTexto}_$anio.xlsx';
     return saveExcelBytes(bytes, fileName);
   }
 
@@ -524,7 +524,7 @@ class IcaExcelService {
           ) ??
           20;
       final presenciaTrips = _toBool(
-        reg['presencia_trips'] ?? reg['presencia_THRITS'],
+        reg['presencia_thrips'] ?? reg['presencia_THRIPS'],
       );
       final incidencia =
           num.tryParse(

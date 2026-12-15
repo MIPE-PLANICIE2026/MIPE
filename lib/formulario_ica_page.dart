@@ -423,7 +423,7 @@ class _FormularioIcaPageState extends State<FormularioIcaPage> {
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
               ),
               const Text(
-                'Planilla de Monitoreo de Thrits en Poscosecha',
+                'Planilla de Monitoreo de Thrips en Poscosecha',
                 style: TextStyle(fontSize: 11, color: Colors.white70),
               ),
             ],

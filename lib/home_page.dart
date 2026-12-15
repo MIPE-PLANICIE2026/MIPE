@@ -317,7 +317,7 @@ class _HomePageState extends State<HomePage> {
                           const SizedBox(height: 20),
                           _buildActionCard(
                             title: "REGISTROS ICA",
-                            subtitle: "Monitoreo de Thrits en Poscosecha",
+                            subtitle: "Monitoreo de Thrips en Poscosecha",
                             icon: Icons.assignment_turned_in_rounded,
                             gradient: [
                               const Color(0xFF00897B),

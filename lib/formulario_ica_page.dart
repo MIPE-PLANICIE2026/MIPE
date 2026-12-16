@@ -109,16 +109,13 @@ class _FormularioIcaPageState extends State<FormularioIcaPage> {
   Future<void> _inicializarEncabezado() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    final usuarioNombre =
-        (_login.loggedInUser.value?['nombres'] ?? '').toString().trim();
-    final ultimoMonitor = (prefs.getString(_prefMonitorKey) ?? '').trim();
     final ultimoAsistente = (prefs.getString(_prefAsistenteKey) ?? '').trim();
 
     setState(() {
       _monitorController.text =
           (widget.monitorInicial ?? '').trim().isNotEmpty
               ? widget.monitorInicial!.trim()
-              : (ultimoMonitor.isNotEmpty ? ultimoMonitor : usuarioNombre);
+              : 'Daniela Barrera';
       _asistenteController.text =
           (widget.asistenteInicial ?? '').trim().isNotEmpty
               ? widget.asistenteInicial!.trim()

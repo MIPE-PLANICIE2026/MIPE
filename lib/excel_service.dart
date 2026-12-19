@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
-import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle, ByteData;
 import 'package:archive/archive.dart';
@@ -107,13 +106,13 @@ class MIPEExcelService {
           if (message.containsKey('error')) {
             final String err = message['error']?.toString() ?? 'Error desconocido';
             final String? stack = message['stack']?.toString();
-            print('MIPE isolate error: $err');
-            if (stack != null) print(stack);
+            debugPrint('MIPE isolate error: $err');
+            if (stack != null) debugPrint(stack);
             if (!completer.isCompleted) completer.completeError(Exception(err));
             return;
           }
         }
-      } catch (e, st) {
+      } catch (e) {
         if (!completer.isCompleted) completer.completeError(e);
       }
     });
@@ -130,9 +129,9 @@ class MIPEExcelService {
 
     try {
       final result = await completer.future;
-      await sub?.cancel();
-      await errSub?.cancel();
-      await exitSub?.cancel();
+      await sub.cancel();
+      await errSub.cancel();
+      await exitSub.cancel();
       receivePort.close();
       errorPort.close();
       exitPort.close();
@@ -140,9 +139,9 @@ class MIPEExcelService {
       await cancelPortSubscription.cancel();
       return result;
     } catch (e) {
-      await sub?.cancel();
-      await errSub?.cancel();
-      await exitSub?.cancel();
+      await sub.cancel();
+      await errSub.cancel();
+      await exitSub.cancel();
       receivePort.close();
       errorPort.close();
       exitPort.close();
@@ -398,27 +397,27 @@ class MIPEExcelService {
 
         final int startRow = filaPlantillaStart + bloqueIndex * filasPorBloque;
 
-        String _s(dynamic v) => v == null ? '' : v.toString();
+        String str(dynamic v) => v == null ? '' : v.toString();
 
-        final String fecha = _formatDate(_s(registro['fecha_registro']));
-        final String semana = _s(registro['semana']);
+        final String fecha = _formatDate(str(registro['fecha_registro']));
+        final String semana = str(registro['semana']);
         final dynamic diaRaw = registro.containsKey('dias') ? registro['dias'] : (registro.containsKey('dia') ? registro['dia'] : '');
-        final String dia = _s(diaRaw);
-        final String temperatura = _s(registro['temperatura']);
+        final String dia = str(diaRaw);
+        final String temperatura = str(registro['temperatura']);
 
-        final String blancoBiologico = _s(registro['blanco_biologico']);
-        final String humedadRelativa = _s(registro['humedad_relativa']);
+        final String blancoBiologico = str(registro['blanco_biologico']);
+        final String humedadRelativa = str(registro['humedad_relativa']);
         final List<String> fumigadores = _parseToListStrings(registro['grupo_fumigadores']);
-        final String tipoAplicacion = _s(registro['tipo_aplicacion']);
+        final String tipoAplicacion = str(registro['tipo_aplicacion']);
         final List<String> productos = _parseToListStrings(registro['producto']);
         final List<String> dosis = _parseToListStrings(registro['dosis']);
         final List<String> catToxic = _parseToListStrings(registro['cat_toxic']);
 
-        final String volumenCama = _s(registro['volumen_cama']);
-        final String direccion = _s(registro['direccion']);
-        final String numCamas = _s(registro['num_camas']);
-        final String equipo = _s(registro['equipo']);
-        final String ireHoras = _s(registro['ire_horas']);
+        final String volumenCama = str(registro['volumen_cama']);
+        final String direccion = str(registro['direccion']);
+        final String numCamas = str(registro['num_camas']);
+        final String equipo = str(registro['equipo']);
+        final String ireHoras = str(registro['ire_horas']);
         // Columnas T/U: ahora llevan las firmas como imagen (sin texto).
         const String facilitadorMipe = '';
         const String facilitadorBloque = '';
@@ -430,7 +429,7 @@ class MIPEExcelService {
 
         if (bloqueIndex == 0) {
           // Escribir Fecha / Semana / Día en filas individuales (si ya no están mergeadas)
-          sheetContent = _updateCellValue(sheetContent, 'B${startRow}', 'Fecha: $fecha', defaultStyleId: styleToUse);
+          sheetContent = _updateCellValue(sheetContent, 'B$startRow', 'Fecha: $fecha', defaultStyleId: styleToUse);
           sheetContent = _updateCellValue(sheetContent, 'B${startRow + 1}', '', defaultStyleId: styleToUse);
           sheetContent = _updateCellValue(sheetContent, 'B${startRow + 2}', '', defaultStyleId: styleToUse);
 
@@ -449,7 +448,7 @@ class MIPEExcelService {
           for (int i = 0; i < filasPorBloque; i++) {
             final row = startRow + i;
             final blancoValue = i < blancosPorProducto.length ? blancosPorProducto[i] : '';
-            sheetContent = _updateCellValue(sheetContent, 'D${row}', blancoValue, defaultStyleId: styleToUse);
+            sheetContent = _updateCellValue(sheetContent, 'D$row', blancoValue, defaultStyleId: styleToUse);
           }
 
           // Escribir fumigadores por fila en H
@@ -459,14 +458,14 @@ class MIPEExcelService {
           }
 
           // Tipo en J (fila inicial del bloque)
-          sheetContent = _updateCellValue(sheetContent, 'J${startRow}', tipoAplicacion, defaultStyleId: styleToUse);
+          sheetContent = _updateCellValue(sheetContent, 'J$startRow', tipoAplicacion, defaultStyleId: styleToUse);
 
           // Productos, dosis y cat por fila (K, M, N)
           for (int i = 0; i < filasPorBloque; i++) {
             final row = startRow + i;
-            sheetContent = _updateCellValue(sheetContent, 'K${row}', i < productos.length ? productos[i] : '', defaultStyleId: styleToUse);
-            sheetContent = _updateCellValue(sheetContent, 'M${row}', i < dosis.length ? dosis[i] : '', defaultStyleId: styleToUse);
-            sheetContent = _updateCellValue(sheetContent, 'N${row}', i < catToxic.length ? catToxic[i] : '', defaultStyleId: styleToUse);
+            sheetContent = _updateCellValue(sheetContent, 'K$row', i < productos.length ? productos[i] : '', defaultStyleId: styleToUse);
+            sheetContent = _updateCellValue(sheetContent, 'M$row', i < dosis.length ? dosis[i] : '', defaultStyleId: styleToUse);
+            sheetContent = _updateCellValue(sheetContent, 'N$row', i < catToxic.length ? catToxic[i] : '', defaultStyleId: styleToUse);
           }
 
           // Humedad y otros campos del registro
@@ -478,13 +477,13 @@ class MIPEExcelService {
               defaultStyleId: styleToUse,
             );
           }
-          sheetContent = _updateCellValue(sheetContent, 'O${startRow}', volumenCama, defaultStyleId: styleToUse);
-          sheetContent = _updateCellValue(sheetContent, 'P${startRow}', direccion, defaultStyleId: styleToUse);
-          sheetContent = _updateCellValue(sheetContent, 'Q${startRow}', numCamas, defaultStyleId: styleToUse);
-          sheetContent = _updateCellValue(sheetContent, 'R${startRow}', equipo, defaultStyleId: styleToUse);
-          sheetContent = _updateCellValue(sheetContent, 'S${startRow}', ireHoras, defaultStyleId: styleToUse);
-          sheetContent = _updateCellValue(sheetContent, 'T${startRow}', facilitadorMipe, defaultStyleId: styleToUse);
-          sheetContent = _updateCellValue(sheetContent, 'U${startRow}', facilitadorBloque, defaultStyleId: styleToUse);
+          sheetContent = _updateCellValue(sheetContent, 'O$startRow', volumenCama, defaultStyleId: styleToUse);
+          sheetContent = _updateCellValue(sheetContent, 'P$startRow', direccion, defaultStyleId: styleToUse);
+          sheetContent = _updateCellValue(sheetContent, 'Q$startRow', numCamas, defaultStyleId: styleToUse);
+          sheetContent = _updateCellValue(sheetContent, 'R$startRow', equipo, defaultStyleId: styleToUse);
+          sheetContent = _updateCellValue(sheetContent, 'S$startRow', ireHoras, defaultStyleId: styleToUse);
+          sheetContent = _updateCellValue(sheetContent, 'T$startRow', facilitadorMipe, defaultStyleId: styleToUse);
+          sheetContent = _updateCellValue(sheetContent, 'U$startRow', facilitadorBloque, defaultStyleId: styleToUse);
 
           sheetContent = _centrarRangoExceptBC(sheetContent, startRow, filasPorBloque, styleToUse, mergedRanges);
         } else {
@@ -492,7 +491,7 @@ class MIPEExcelService {
           final Map<String, String> valueMap = {};
 
           // Escribir Fecha / Semana / Día por fila
-          valueMap['B${destinoStartRow}'] = 'Fecha: $fecha';
+          valueMap['B$destinoStartRow'] = 'Fecha: $fecha';
           valueMap['B${destinoStartRow + 1}'] = '';
           valueMap['B${destinoStartRow + 2}'] = '';
           valueMap['B${destinoStartRow + 3}'] = 'Semana: $semana';
@@ -516,7 +515,7 @@ class MIPEExcelService {
             valueMap['H${destinoStartRow + i}'] = i < fumigadores.length ? fumigadores[i] : '';
           }
 
-          valueMap['J${destinoStartRow}'] = tipoAplicacion;
+          valueMap['J$destinoStartRow'] = tipoAplicacion;
 
           // Productos, dosis y cat por fila
           for (int i = 0; i < filasPorBloque; i++) {
@@ -525,13 +524,13 @@ class MIPEExcelService {
             valueMap['N${destinoStartRow + i}'] = i < catToxic.length ? catToxic[i] : '';
           }
 
-          valueMap['O${destinoStartRow}'] = volumenCama;
-          valueMap['P${destinoStartRow}'] = direccion;
-          valueMap['Q${destinoStartRow}'] = numCamas;
-          valueMap['R${destinoStartRow}'] = equipo;
-          valueMap['S${destinoStartRow}'] = ireHoras;
-          valueMap['T${destinoStartRow}'] = facilitadorMipe;
-          valueMap['U${destinoStartRow}'] = facilitadorBloque;
+          valueMap['O$destinoStartRow'] = volumenCama;
+          valueMap['P$destinoStartRow'] = direccion;
+          valueMap['Q$destinoStartRow'] = numCamas;
+          valueMap['R$destinoStartRow'] = equipo;
+          valueMap['S$destinoStartRow'] = ireHoras;
+          valueMap['T$destinoStartRow'] = facilitadorMipe;
+          valueMap['U$destinoStartRow'] = facilitadorBloque;
 
           final String newBlockXml = _cloneBlockFromTemplate(blockXml, filaPlantillaStart, destinoStartRow, valueMap, defaultStyleId: styleToUse);
           bloquesNuevosXml.add(newBlockXml);
@@ -558,7 +557,9 @@ class MIPEExcelService {
       final Set<int> filasConDatos = {};
       for (int b = 0; b < bloqueIndex; b++) {
         final base = filaPlantillaStart + b * filasPorBloque;
-        for (int r = 0; r < filasPorBloque; r++) filasConDatos.add(base + r);
+        for (int r = 0; r < filasPorBloque; r++) {
+          filasConDatos.add(base + r);
+        }
       }
 
       send({'progress': 0.78});
@@ -598,12 +599,12 @@ class MIPEExcelService {
           newArchive.addFile(ArchiveFile(file.name, bytes.length, bytes));
         } else if (file.name == 'xl/drawings/drawing1.xml' && soportaFirmas) {
           final bytes = utf8.encode(
-            drawingContent!.replaceFirst('</xdr:wsDr>', '$firmaAnchors</xdr:wsDr>'),
+            drawingContent.replaceFirst('</xdr:wsDr>', '$firmaAnchors</xdr:wsDr>'),
           );
           newArchive.addFile(ArchiveFile(file.name, bytes.length, bytes));
         } else if (file.name == 'xl/drawings/_rels/drawing1.xml.rels' && soportaFirmas) {
           final bytes = utf8.encode(
-            drawingRelsContent!.replaceFirst('</Relationships>', '$firmaRels</Relationships>'),
+            drawingRelsContent.replaceFirst('</Relationships>', '$firmaRels</Relationships>'),
           );
           newArchive.addFile(ArchiveFile(file.name, bytes.length, bytes));
         } else {
@@ -752,7 +753,7 @@ class MIPEExcelService {
     final cellRegex = RegExp(r'<c([^>]*?)\br="' + RegExp.escape(ref) + r'"([^>]*)>(?:.*?)</c>', dotAll: true);
     final m = cellRegex.firstMatch(blockXml);
     if (m != null) {
-      final attrs = (m.group(1) ?? '') + ' ' + (m.group(2) ?? '');
+      final attrs = '${m.group(1) ?? ''} ${m.group(2) ?? ''}';
       final styleMatch = RegExp(r'\bs="([^"]+)"').firstMatch(attrs);
       if (styleMatch != null) return styleMatch.group(1);
     }
@@ -760,12 +761,14 @@ class MIPEExcelService {
   }
 
   static String _insertBlocksBeforeRow(String sheetContent, List<String> blocksXml, int insertBeforeRow) {
-    final rowRegex = RegExp('<row([^>]*)r="' + insertBeforeRow.toString() + r'"([^>]*)>(.*?)</row>', dotAll: true);
+    final rowRegex = RegExp('<row([^>]*)r="$insertBeforeRow"([^>]*)>(.*?)</row>', dotAll: true);
     final match = rowRegex.firstMatch(sheetContent);
     if (match != null) {
       final originalRow = match.group(0)!;
       final buffer = StringBuffer();
-      for (final b in blocksXml) buffer.writeln(b);
+      for (final b in blocksXml) {
+        buffer.writeln(b);
+      }
       buffer.writeln(originalRow);
       return sheetContent.replaceRange(match.start, match.end, buffer.toString());
     } else {
@@ -815,17 +818,10 @@ class MIPEExcelService {
     if (mcMatch == null) return ranges;
     final content = mcMatch.group(1)!;
     final iter = RegExp(r'<mergeCell\s+ref="([^"]+)"\s*/>').allMatches(content);
-    for (final m in iter) ranges.add(m.group(1)!);
-    return ranges;
-  }
-
-  static String _applyStyleRespectingMerged(String sheetContent, String cellRef, int styleId, List<String> mergedRanges) {
-    for (final range in mergedRanges) {
-      if (_isCellInRange(cellRef, range)) {
-        return _applyStyleToRange(sheetContent, range, styleId);
-      }
+    for (final m in iter) {
+      ranges.add(m.group(1)!);
     }
-    return _forzarEstiloEnCelda(sheetContent, cellRef, styleId);
+    return ranges;
   }
 
   static String _applyStyleToRange(String sheetContent, String range, int styleId) {
@@ -967,7 +963,7 @@ class MIPEExcelService {
         final countMatch = RegExp(r'count="(\d+)"').firstMatch(bordersMatch.group(0)!);
         final count = countMatch != null ? int.tryParse(countMatch.group(1)!) ?? 0 : 0;
         if (count < 1) {
-          final newInner = '<border><left/><right/><top/><bottom/><diagonal/></border>' + inner;
+          final newInner = '<border><left/><right/><top/><bottom/><diagonal/></border>$inner';
           final newBorders = bordersMatch.group(0)!.replaceFirst(inner, newInner);
           stylesContent = stylesContent.replaceRange(bordersMatch.start, bordersMatch.end, newBorders);
           stylesContent = stylesContent.replaceFirst(RegExp(r'count="\d+"'), 'count="${count + 1}"');
@@ -1003,15 +999,13 @@ class MIPEExcelService {
   }
 
   /// Busca en stylesContent el índice (0-based) del primer xf que tenga applyAlignment="1"
-  /// y una etiqueta <alignment horizontal="center"...>. Devuelve null si no encuentra.
+  /// y una etiqueta `<alignment horizontal="center"...>`. Devuelve null si no encuentra.
   static int? _obtenerStyleIdConBordeYWrap(String stylesContent) {
     final cellXfsMatch = RegExp(r'<cellXfs[^>]*>(.*?)</cellXfs>', dotAll: true).firstMatch(stylesContent);
     if (cellXfsMatch == null) return null;
     final inner = cellXfsMatch.group(1)!;
     final iter = RegExp(r'<xf\b[^>]*>').allMatches(inner).toList();
     for (int i = 0; i < iter.length; i++) {
-      final xfTag = iter[i].group(0)!;
-      final xfFullMatch = RegExp(r'(<xf\b[^>]*>)(.*?)</xf>', dotAll: true).firstMatch(inner.substring(iter[i].start));
       // Simpler: check xfTag and following content for alignment
       final xfIndexStart = iter[i].start;
       final xfIndexEnd = (i + 1 < iter.length) ? iter[i + 1].start : inner.length;

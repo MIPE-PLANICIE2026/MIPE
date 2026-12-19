@@ -1303,6 +1303,7 @@ class _FormularioPageState extends State<FormularioPage> {
                 ),
               ),
             ),
+          const SizedBox(height: 16),
         ],
       ),
       'volumen_cama': _buildInput(
@@ -1360,6 +1361,7 @@ class _FormularioPageState extends State<FormularioPage> {
                 ),
               ),
             ),
+          const SizedBox(height: 16),
         ],
       ),
       'equipo': _buildEquipoDropdown(label: _etiquetaCampo('equipo')),
@@ -1414,7 +1416,7 @@ class _FormularioPageState extends State<FormularioPage> {
     };
     const titulosSeccion = <String, String>{
       'ubicacion': 'DATOS DE UBICACIÓN Y RESPONSABLE',
-      'dia': 'DÍA (selección única)',
+      'dia': 'DÍA (Por defecto se muestra el día actual)',
       'ambiente': 'CONDICIONES AMBIENTALES',
       'aplicacion': 'DETALLES DE APLICACIÓN',
       'operacion': 'OPERACIÓN Y SEGURIDAD',
@@ -1474,8 +1476,9 @@ class _FormularioPageState extends State<FormularioPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Selecciona un día de aplicación',
-          style: TextStyle(fontWeight: FontWeight.w600),
+          'LA ELECCION ESTA POR DEFECTO EN EL DIA ACTUAL.',
+          style: TextStyle(fontWeight: FontWeight.w500, color: Color(0xFF0097C2)),
+      
         ),
         const SizedBox(height: 8),
         AbsorbPointer(

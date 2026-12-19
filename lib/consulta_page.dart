@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'excel_service.dart';
 import 'login_controller.dart';
 import 'historial_bloque_page.dart';
 import 'offline_sync_service.dart';
@@ -17,10 +16,7 @@ class _ConsultarPageState extends State<ConsultarPage> {
 
   List<String> bloquesPermitidos = [];
   bool esAdmin = false;
-  bool _isExporting = false;
-  double _exportProgress = 0;
   final Set<int> _bloquesAsperjados = {};
-  bool _cargandoAspersiones = false;
 
   bool get puedeVerAspersiones =>
       esAdmin ||
@@ -32,16 +28,6 @@ class _ConsultarPageState extends State<ConsultarPage> {
               .contains('ver_aspersiones') ??
           false);
 
-  bool get puedeExportarExcel =>
-      esAdmin ||
-      (loginController.loggedInUser.value?['lectura']
-              ?.toString()
-              .toLowerCase()
-              .split(',')
-              .map((e) => e.trim())
-              .contains('exportar_excel') ??
-          false);
-
   @override
   void initState() {
     super.initState();
@@ -50,7 +36,6 @@ class _ConsultarPageState extends State<ConsultarPage> {
   }
 
   Future<void> _cargarBloquesAsperjados() async {
-    setState(() => _cargandoAspersiones = true);
     try {
       final ahora = DateTime.now();
       final inicioLocal = DateTime(ahora.year, ahora.month, ahora.day);
@@ -90,8 +75,6 @@ class _ConsultarPageState extends State<ConsultarPage> {
       });
     } catch (_) {
       // El mapa de accesos sigue disponible aunque no se pueda cargar el estado.
-    } finally {
-      if (mounted) setState(() => _cargandoAspersiones = false);
     }
   }
 
@@ -114,83 +97,6 @@ class _ConsultarPageState extends State<ConsultarPage> {
                 .map((e) => e.trim())
                 .where((e) => e.isNotEmpty)
                 .toList();
-      }
-    }
-  }
-
-  Future<void> _exportarMapa() async {
-    if (!puedeExportarExcel) {
-      Get.snackbar('Sin permiso', 'No tienes permiso para exportar a Excel.');
-      return;
-    }
-    if (_isExporting) return;
-
-    setState(() {
-      _isExporting = true;
-      _exportProgress = 0;
-    });
-
-    try {
-      final bloques =
-          esAdmin
-              ? List.generate(45, (index) => 401 + index)
-              : bloquesPermitidos
-                  .map(int.tryParse)
-                  .whereType<int>()
-                  .where((bloque) => bloque >= 401 && bloque <= 445)
-                  .toList();
-
-      if (bloques.isEmpty) {
-        throw Exception('No tienes bloques autorizados para exportar.');
-      }
-
-      final bloquesQuery = bloques.join(',');
-      final url = Uri.parse(
-        '${loginController.supabaseUrl}/rest/v1/aspersiones?bloque=in.($bloquesQuery)&select=*&order=fecha_registro.desc',
-      );
-      final registros = await OfflineSyncService.fetchListWithCache(
-        cacheKey: 'cache_aspersiones_mapa_${bloques.join('_')}',
-        url: url,
-        headers: {
-          'apikey': loginController.apiKey,
-          'Authorization': 'Bearer ${loginController.apiKey}',
-        },
-      );
-
-      if (registros.isEmpty) {
-        throw Exception(
-          'No hay registros para exportar en los bloques autorizados.',
-        );
-      }
-
-      final outPath = await MIPEExcelService.generarReporteMIPE(
-        registros,
-        nombreArchivo: 'Mapa_de_bloques',
-        onProgress: (progress) {
-          if (mounted) {
-            setState(() => _exportProgress = progress.clamp(0.0, 1.0));
-          }
-        },
-        abrirArchivoAlFinal: true,
-      );
-
-      if (mounted) {
-        Get.snackbar(
-          'Exportado',
-          'Archivo generado: $outPath',
-          snackPosition: SnackPosition.BOTTOM,
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        Get.snackbar('Error', e.toString().replaceFirst('Exception: ', ''));
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isExporting = false;
-          _exportProgress = 0;
-        });
       }
     }
   }
@@ -225,7 +131,7 @@ class _ConsultarPageState extends State<ConsultarPage> {
             // BOTÓN ATRÁS
             Container(
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.15),
+                color: Colors.white.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: IconButton(
@@ -281,7 +187,7 @@ class _ConsultarPageState extends State<ConsultarPage> {
               borderRadius: BorderRadius.circular(18),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
+                  color: Colors.black.withValues(alpha: 0.04),
                   blurRadius: 12,
                   offset: const Offset(0, 5),
                 ),
@@ -292,7 +198,7 @@ class _ConsultarPageState extends State<ConsultarPage> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: brandBlue.withOpacity(0.12),
+                    color: brandBlue.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
@@ -401,7 +307,7 @@ class _ConsultarPageState extends State<ConsultarPage> {
               tieneAcceso
                   ? [
                     BoxShadow(
-                      color: colorDark.withOpacity(0.2),
+                      color: colorDark.withValues(alpha: 0.2),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),

@@ -75,6 +75,17 @@ class _FormularioPageState extends State<FormularioPage> {
 
   // Catálogos del registro MIPE desde Supabase
   List<String> _personasDisponibles = [];
+  List<String> _personasNoAdmin = [];
+  List<String> get _bomberosDisponibles {
+    final adminSet = _administradores
+        .map((n) => n.trim().toLowerCase())
+        .where((n) => n.isNotEmpty)
+        .toSet();
+    if (adminSet.isEmpty) return _personasNoAdmin;
+    return _personasNoAdmin
+        .where((n) => !adminSet.contains(n.trim().toLowerCase()))
+        .toList();
+  }
   List<String> _semanasDisponibles = [];
   List<String> _productosDisponibles = [];
   List<String> _tiposDisponibles = [];
@@ -660,7 +671,14 @@ class _FormularioPageState extends State<FormularioPage> {
       );
 
       final resultados = await Future.wait([
-        fetchCatalogo('persona', filtrarActivo: false, campo: 'nombres'),
+        OfflineSyncService.fetchListWithCache(
+          cacheFirst: true,
+          cacheKey: 'cache_catalogo_persona',
+          url: Uri.parse(
+            '${loginController.supabaseUrl}/rest/v1/persona?select=nombres,admin&order=nombres.asc',
+          ),
+          headers: headers,
+        ),
         fetchCatalogo('aseguramiento_productos'),
         fetchCatalogo('mipe_tipos'),
         fetchCatalogo('mipe_direcciones'),
@@ -668,10 +686,28 @@ class _FormularioPageState extends State<FormularioPage> {
         fetchCatalogo('aseguramiento_categorias_toxicologicas'),
       ]);
 
+      final adminSet = _administradores
+          .map((n) => n.trim().toLowerCase())
+          .where((n) => n.isNotEmpty)
+          .toSet();
+      final personasSinAdmin = resultados[0]
+          .where((item) {
+            if (item is! Map) return false;
+            final esAdmin =
+                item['admin']?.toString().trim().toUpperCase() == 'S';
+            final nombre = item['nombres']?.toString().trim().toLowerCase() ?? '';
+            return !esAdmin && !adminSet.contains(nombre);
+          })
+          .toList();
+
       if (!mounted) return;
       setState(() {
         _personasDisponibles = _nombresCatalogo(
           resultados[0],
+          campo: 'nombres',
+        );
+        _personasNoAdmin = _nombresCatalogo(
+          personasSinAdmin,
           campo: 'nombres',
         );
         _semanasDisponibles =
@@ -1239,7 +1275,7 @@ class _FormularioPageState extends State<FormularioPage> {
         _bomberoController,
         _etiquetaCampo('bombero'),
         Icons.person,
-        _personasDisponibles,
+        _bomberosDisponibles,
       ),
       'jefe_mipe': _buildCatalogoDropdown(
         _jefeMipeController,

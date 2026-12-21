@@ -1477,7 +1477,7 @@ class _FormularioPageState extends State<FormularioPage> {
       children: [
         const Text(
           'LA ELECCION ESTA POR DEFECTO EN EL DIA ACTUAL.',
-          style: TextStyle(fontWeight: FontWeight.w500, color: Color(0xFF0097C2)),
+          style: TextStyle(fontWeight: FontWeight.w500, color: Colors.black87),
       
         ),
         const SizedBox(height: 8),

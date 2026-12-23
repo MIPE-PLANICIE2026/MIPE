@@ -26,6 +26,7 @@ class _HomePageState extends State<HomePage> {
   String _visitorCodeStatus = 'Cargando código';
   int _visitorCodeSeconds = 0;
   bool _loadingVisitorCode = false;
+  bool _hasVisitorCode = false;
 
   @override
   void initState() {
@@ -33,7 +34,7 @@ class _HomePageState extends State<HomePage> {
     if (_esAdministradorPrincipal()) {
       _actualizarCodigoVisitante();
       _visitorCodeTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (!mounted) return;
+        if (!mounted || !_hasVisitorCode || _loadingVisitorCode) return;
         if (_visitorCodeSeconds <= 1) {
           _actualizarCodigoVisitante();
         } else {
@@ -52,26 +53,33 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  Future<void> _actualizarCodigoVisitante({String? password}) async {
+  Future<void> _actualizarCodigoVisitante({
+    String? password,
+    bool forzarNuevo = false,
+  }) async {
     if (_loadingVisitorCode || !mounted) return;
     setState(() => _loadingVisitorCode = true);
     try {
       final result = await loginController.obtenerCodigoVisitante(
         confirmarPassword: password,
+        forzarNuevo: forzarNuevo,
       );
       if (!mounted) return;
+      final seconds =
+          (int.tryParse('${result['cambia_en_segundos']}') ?? 60).clamp(1, 60);
       setState(() {
+        _hasVisitorCode = true;
         _visitorCode = result['codigo'].toString();
-        _visitorCodeSeconds =
-            int.tryParse('${result['cambia_en_segundos']}') ?? 60;
+        _visitorCodeSeconds = seconds;
         _visitorCodeStatus = 'Cambia en $_visitorCodeSeconds s';
       });
     } catch (e) {
       if (!mounted) return;
       final error = e.toString().replaceFirst('Exception: ', '');
       setState(() {
+        _hasVisitorCode = false;
         _visitorCode = '······';
-        _visitorCodeSeconds = 60;
+        _visitorCodeSeconds = 0;
         _visitorCodeStatus =
             error.contains('Confirma tu contraseña')
                 ? 'Toca para confirmar tu contraseña'
@@ -87,7 +95,7 @@ class _HomePageState extends State<HomePage> {
       titulo: 'Confirmar administrador',
     );
     if (clave != null && clave.isNotEmpty) {
-      await _actualizarCodigoVisitante(password: clave);
+      await _actualizarCodigoVisitante(password: clave, forzarNuevo: true);
     }
   }
 
@@ -157,9 +165,14 @@ class _HomePageState extends State<HomePage> {
             onPressed:
                 _loadingVisitorCode
                     ? null
-                    : loginController.passwordEnMemoria == null
-                    ? _confirmarClaveParaCodigo
-                    : _actualizarCodigoVisitante,
+                    : () {
+                      final password = loginController.passwordEnMemoria;
+                      if (password == null || password.isEmpty) {
+                        _confirmarClaveParaCodigo();
+                      } else {
+                        _actualizarCodigoVisitante(forzarNuevo: true);
+                      }
+                    },
             icon:
                 _loadingVisitorCode
                     ? const SizedBox(

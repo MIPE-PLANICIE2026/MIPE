@@ -1200,6 +1200,37 @@ begin
 end;
 $$;
 
+create or replace function public.rotar_codigo_visitante_admin(p_identificacion text, p_password text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, private, extensions
+as $$
+declare
+  v_secret text;
+begin
+  if not exists (
+    select 1 from public.persona
+    where identificacion::text = p_identificacion
+      and password::text = p_password
+      and upper(trim(admin::text)) = 'S'
+  ) then
+    raise exception 'Credenciales de administrador invalidas';
+  end if;
+
+  update private.configuracion_visitante
+  set secreto = encode(extensions.gen_random_bytes(32), 'hex')
+  where id = true and habilitado
+  returning secreto into v_secret;
+
+  if v_secret is null then
+    raise exception 'Acceso de visitantes deshabilitado';
+  end if;
+
+  return public.codigo_visitante_admin(p_identificacion, p_password);
+end;
+$$;
+
 create or replace function public.validar_codigo_visitante(p_codigo text)
 returns jsonb
 language plpgsql
@@ -1319,10 +1350,12 @@ as $$
 $$;
 
 revoke all on function public.codigo_visitante_admin(text,text) from public;
+revoke all on function public.rotar_codigo_visitante_admin(text,text) from public;
 revoke all on function public.validar_codigo_visitante(text) from public;
 revoke all on function public.configurar_visitantes_admin(text,text,boolean,boolean,boolean,boolean) from public;
 revoke all on function public.obtener_configuracion_visitantes() from public;
 grant execute on function public.codigo_visitante_admin(text,text) to anon, authenticated;
+grant execute on function public.rotar_codigo_visitante_admin(text,text) to anon, authenticated;
 grant execute on function public.validar_codigo_visitante(text) to anon, authenticated;
 grant execute on function public.configurar_visitantes_admin(text,text,boolean,boolean,boolean,boolean) to anon, authenticated;
 grant execute on function public.obtener_configuracion_visitantes() to anon, authenticated;

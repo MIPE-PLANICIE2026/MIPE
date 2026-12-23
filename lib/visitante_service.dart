@@ -50,13 +50,42 @@ class VisitanteService {
     required String apiKey,
     required String identificacion,
     required String password,
+    bool forzarNuevo = false,
   }) async {
-    final result = await _rpc(
-      supabaseUrl: supabaseUrl,
-      apiKey: apiKey,
-      function: 'codigo_visitante_admin',
-      body: {'p_identificacion': identificacion, 'p_password': password},
-    );
+    final body = {'p_identificacion': identificacion, 'p_password': password};
+    dynamic result;
+    if (forzarNuevo) {
+      try {
+        result = await _rpc(
+          supabaseUrl: supabaseUrl,
+          apiKey: apiKey,
+          function: 'rotar_codigo_visitante_admin',
+          body: body,
+        );
+      } catch (e) {
+        final msg = e.toString();
+        // Respaldo si el backend aún no tiene la función rotar_codigo_visitante_admin.
+        if (msg.contains('PGRST202') ||
+            msg.contains('HTTP 404') ||
+            msg.contains('Could not find the function')) {
+          result = await _rpc(
+            supabaseUrl: supabaseUrl,
+            apiKey: apiKey,
+            function: 'codigo_visitante_admin',
+            body: body,
+          );
+        } else {
+          rethrow;
+        }
+      }
+    } else {
+      result = await _rpc(
+        supabaseUrl: supabaseUrl,
+        apiKey: apiKey,
+        function: 'codigo_visitante_admin',
+        body: body,
+      );
+    }
     if (result is! Map) {
       throw Exception('El servicio de código visitante no devolvió un objeto válido.');
     }

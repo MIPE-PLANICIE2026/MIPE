@@ -507,6 +507,7 @@ class LoginController extends GetxController {
 
   Future<Map<String, dynamic>> obtenerCodigoVisitante({
     String? confirmarPassword,
+    bool forzarNuevo = false,
   }) async {
     final usuario = loggedInUser.value;
     if (usuario?['admin']?.toString().trim() != 'S') {
@@ -518,14 +519,23 @@ class LoginController extends GetxController {
         'Confirma tu contraseña de administrador para mostrar el código.',
       );
     }
-    final result = await VisitanteService.generarCodigo(
-      supabaseUrl: supabaseUrl,
-      apiKey: apiKey,
-      identificacion: usuario!['identificacion'].toString(),
-      password: password,
-    );
-    _passwordEnMemoria = password;
-    return result;
+    try {
+      final result = await VisitanteService.generarCodigo(
+        supabaseUrl: supabaseUrl,
+        apiKey: apiKey,
+        identificacion: usuario!['identificacion'].toString(),
+        password: password,
+        forzarNuevo: forzarNuevo,
+      );
+      _passwordEnMemoria = password;
+      return result;
+    } catch (e) {
+      if (confirmarPassword == null &&
+          e.toString().contains('Credenciales de administrador invalidas')) {
+        _passwordEnMemoria = null;
+      }
+      rethrow;
+    }
   }
 
   Future<void> guardarConfiguracionVisitantes({

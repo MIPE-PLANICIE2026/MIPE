@@ -136,21 +136,21 @@ class _IcaSheetRow {
       'monitor': monitorFallback,
       'asistente_tecnico': asistenteFallback,
       'variedad': (variedad ?? '').trim(),
-      'total_tallos': totalTallos ?? 20,
-      'presencia_trips': presenciaTrips ?? false,
-      'porcentaje_incidencia': porcentajeIncidencia ?? 0.0,
+      'total_tallos': totalTallos,
+      'presencia_trips': presenciaTrips,
+      'porcentaje_incidencia': porcentajeIncidencia,
       'observacion_plaga':
           (observacionPlaga == null || observacionPlaga!.trim().isEmpty)
-              ? 'Ninguna'
+              ? null
               : observacionPlaga!.trim(),
       'accion_tomada':
           (accionTomada == null || accionTomada!.trim().isEmpty)
-              ? 'N/A'
+              ? null
               : accionTomada!.trim(),
-      'materiales_no_permitidos': materialesNoPermitidos ?? false,
+      'materiales_no_permitidos': materialesNoPermitidos,
       'accion_poscosecha':
           (accionPoscosecha == null || accionPoscosecha!.trim().isEmpty)
-              ? 'Ninguna'
+              ? null
               : accionPoscosecha!.trim(),
       if (cuadro.isNotEmpty) 'cuadro_manual': cuadro,
       if (firmaMonitor.isNotEmpty) 'firma_monitor_base64': firmaMonitor,
@@ -878,6 +878,17 @@ class _HistorialIcaPageState extends State<HistorialIcaPage> {
       Get.snackbar(
         'Falta Monitor',
         'Escribe el nombre del Monitor en el encabezado de la planilla.',
+        backgroundColor: Colors.orange.shade800,
+        colorText: Colors.white,
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return false;
+    }
+
+    if (!_filasDia.any((f) => f.tieneAlgunDato)) {
+      Get.snackbar(
+        'Sin registros',
+        'Agrega al menos un registro antes de guardar.',
         backgroundColor: Colors.orange.shade800,
         colorText: Colors.white,
         snackPosition: SnackPosition.BOTTOM,

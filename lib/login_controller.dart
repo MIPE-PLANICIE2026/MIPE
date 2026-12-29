@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
@@ -52,17 +53,29 @@ class LoginController extends GetxController {
       OfflineSyncService.syncPending(supabaseUrl: supabaseUrl, apiKey: apiKey);
     });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        await _handleFreshInstallCleanup();
-        await _restaurarSesionInterrumpidaVisitante();
-        await cargarUsuarioRecordado();
-      } finally {
-        if (!_credencialesInicializadas.isCompleted) {
-          _credencialesInicializadas.complete();
+      if (kIsWeb) {
+        if (loggedInUser.value == null && Get.currentRoute != '/login') {
+          Get.offAllNamed('/login');
+        } else if (loggedInUser.value != null && Get.currentRoute == '/login') {
+          Get.offAllNamed('/home');
         }
+        return;
       }
-      verificarSesionExistente();
+      await inicializarSesion();
     });
+  }
+
+  Future<void> inicializarSesion() async {
+    try {
+      await _handleFreshInstallCleanup();
+      await _restaurarSesionInterrumpidaVisitante();
+      await cargarUsuarioRecordado();
+    } finally {
+      if (!_credencialesInicializadas.isCompleted) {
+        _credencialesInicializadas.complete();
+      }
+    }
+    await verificarSesionExistente();
   }
 
   @override
@@ -130,13 +143,18 @@ class LoginController extends GetxController {
 
       if (usuarioGuardado.isNotEmpty) {
         final usuarioPersistido = json.decode(usuarioGuardado);
-        // En PC entramos directo (sin biometría)
-        if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+        // En Web y PC entramos directo (sin biometría)
+        if (kIsWeb || Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
           loggedInUser.value = usuarioPersistido;
+          String? storedPassword;
+          try {
+            storedPassword = await _secureStorage.read(key: 'password_recordado');
+          } catch (_) {}
           _passwordEnMemoria =
-              await _secureStorage.read(key: 'password_recordado') ??
-              prefs.getString('password_recordado_fallback');
-          Get.offAllNamed('/home');
+              storedPassword ?? prefs.getString('password_recordado_fallback');
+          if (!kIsWeb) {
+            Get.offAllNamed('/home');
+          }
           return;
         }
 

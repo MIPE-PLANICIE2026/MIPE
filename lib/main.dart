@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/formulario_almacen_page.dart';
@@ -27,7 +28,10 @@ void main() async {
   await initializeDateFormatting('es', null);
 
   // Inyecta el controlador de forma permanente
-  Get.put(LoginController(), permanent: true);
+  final loginController = Get.put(LoginController(), permanent: true);
+  if (kIsWeb) {
+    await loginController.inicializarSesion();
+  }
 
   runApp(const MyApp());
 }
